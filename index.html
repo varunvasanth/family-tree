@@ -4,57 +4,67 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Family Tree Studio</title>
+  <!-- Tailwind CSS CDN for responsive styling -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <style>
-    * {
-      box-sizing: border-box;
-    }
 
+  <style>
+    /* Base typography and smooth rendering */
     body {
-      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
     }
 
     /* Subtle dotted canvas background */
     .canvas-dots {
       background-color: #f8fafc;
-      background-image: radial-gradient(#cbd5e1 1.25px, transparent 1.25px);
-      background-size: 24px 24px;
+      background-image: radial-gradient(#cbd5e1 1.2px, transparent 1.2px);
+      background-size: 22px 22px;
     }
 
-    /* Interactive Tree Layout (all parent-child lines are drawn by the SVG layer) */
+    /* Interactive viewport & transform stage */
+    #canvasViewport {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
     #treeStage {
       position: relative;
       display: inline-block;
       transform-origin: 0 0;
-      padding: 48px 72px 96px 72px;
+      padding: 64px 80px 96px 80px;
       will-change: transform;
     }
 
+    /* SVG connector overlay sits behind cards, above canvas background */
     #connectorSvg {
       position: absolute;
-      inset: 0;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
       pointer-events: none;
-      z-index: 2;
       overflow: visible;
+      z-index: 1;
     }
 
+    /* Flex-based tree layout (all connector lines drawn by SVG) */
     #treeContainer {
       position: relative;
-      z-index: 4;
+      z-index: 2;
       display: flex;
       align-items: flex-start;
       justify-content: center;
-      gap: 72px;
+      gap: 64px;
     }
 
     .tree {
       display: inline-flex;
       flex-direction: column;
       align-items: center;
-      flex-shrink: 0;
     }
 
     .tree-node {
@@ -73,7 +83,7 @@
       position: relative;
     }
 
-    /* Married / Partnered Couple Row & Connector Bridge */
+    /* Side-by-side married/partnered couple row */
     .couple-wrapper {
       display: inline-flex;
       align-items: center;
@@ -89,13 +99,13 @@
       width: 68px;
       flex-shrink: 0;
       position: relative;
-      z-index: 6;
+      z-index: 5;
     }
 
     .marriage-line {
       position: relative;
       width: 100%;
-      height: 36px;
+      height: 34px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -105,8 +115,8 @@
       content: "";
       position: absolute;
       top: 50%;
-      left: -3px;
-      right: -3px;
+      left: -2px;
+      right: -2px;
       height: 3px;
       background: linear-gradient(90deg, #f43f5e, #e11d48, #f43f5e);
       transform: translateY(-50%);
@@ -116,7 +126,7 @@
 
     .marriage-heart {
       position: relative;
-      z-index: 2;
+      z-index: 3;
     }
 
     .marriage-note-pill {
@@ -124,13 +134,13 @@
       top: calc(50% + 22px);
       left: 50%;
       transform: translateX(-50%);
-      z-index: 7;
+      z-index: 6;
     }
 
-    /* Member Card Polish */
+    /* Member card polish */
     .member-card {
       position: relative;
-      z-index: 5;
+      z-index: 4;
       transition: transform 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease;
     }
 
@@ -139,204 +149,187 @@
       box-shadow: 0 12px 24px -6px rgba(15, 23, 42, 0.12);
     }
 
-    .member-card.search-dimmed {
+    .member-card.dimmed {
       opacity: 0.42;
+    }
+
+    /* Clean scrollbar for sidebar */
+    .thin-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
     }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col overflow-x-hidden">
-  <!-- Top Navigation & Controls Bar -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-2xs">
+
+  <!-- ===================================================================== -->
+  <!-- Top Header & Navigation Controls                                      -->
+  <!-- ===================================================================== -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
     <div class="px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <!-- Brand & Title -->
-      <div class="flex items-center gap-3 min-w-0">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-rose-500 text-white flex items-center justify-center shadow-sm shrink-0">
+      <!-- Brand & Tree Stats -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-sm shrink-0">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v4m0 0a2.5 2.5 0 100 5 2.5 2.5 0 000-5zm-6.5 11v-1.5a2 2 0 012-2h9a2 2 0 012 2v1.5m-13 0a2 2 0 110 4 2 2 0 010-4zm13 0a2 2 0 110 4 2 2 0 010-4z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v6m0 0H7a2 2 0 00-2 2v2m7-4h5a2 2 0 012 2v2M7 14v4m10-4v4M9 4h6a1 1 0 011 1v1a1 1 0 01-1 1H9a1 1 0 01-1-1V5a1 1 0 011-1z" />
           </svg>
         </div>
-        <div class="min-w-0">
+        <div>
           <div class="flex items-center gap-2 flex-wrap">
-            <h1 id="treeTitleHeading" class="text-base sm:text-lg font-bold tracking-tight text-slate-900 truncate">Family Tree Studio</h1>
+            <h1 id="headerTreeTitle" class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900">Family Tree Studio</h1>
             <span id="memberCountBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">0 Members</span>
           </div>
-          <p class="text-xs text-slate-500 hidden sm:block">Interactive multi-generation tree with married couple bridges, dual-lineage parents &amp; shareable links</p>
+          <p class="text-xs text-slate-500 hidden sm:block">Interactive multi-generation tree with symmetrical couple bridges &amp; dual-lineage links</p>
         </div>
       </div>
 
-      <!-- Tree Code, Share, PIN & Mode Controls -->
+      <!-- Tree Code, PIN, Mode, Share & File Actions -->
       <div class="flex flex-wrap items-center gap-2">
-        <!-- Tree Code Pill -->
-        <div class="inline-flex items-center gap-1.5 bg-slate-100 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs">
-          <span class="text-slate-500 font-medium">Tree Code:</span>
-          <strong id="treeCodeDisplay" class="font-mono font-bold text-slate-800 tracking-wide">TREE-VANCE</strong>
-          <button id="copyCodeBtn" type="button" title="Copy Tree Code" class="p-1 rounded-lg hover:bg-slate-200 text-slate-600 transition cursor-pointer" aria-label="Copy Tree Code">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-            </svg>
+        <!-- Active Tree Code Pill -->
+        <div class="flex items-center bg-slate-100 border border-slate-200 rounded-xl px-2.5 py-1.5 gap-1.5 text-xs">
+          <span class="text-slate-500 font-medium">Code:</span>
+          <span id="activeCodeDisplay" class="font-mono font-bold text-slate-800">MY-TREE</span>
+          <button id="copyCodeBtn" type="button" title="Copy Tree Code" class="p-1 rounded-lg hover:bg-slate-200 text-slate-600 transition cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
           </button>
-          <button id="switchTreeBtn" type="button" class="ml-0.5 px-2 py-0.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold transition cursor-pointer">
-            Join / Switch
-          </button>
+          <button id="switchTreeBtn" type="button" class="ml-0.5 px-2 py-0.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 font-semibold text-slate-700 transition cursor-pointer">Switch</button>
         </div>
 
-        <!-- One-Click Shareable Snapshot Link -->
-        <button id="shareLinkBtn" type="button" title="Copy a direct link to this tree snapshot" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-2xs transition cursor-pointer">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
-          </svg>
+        <!-- PIN Status Button -->
+        <button id="pinStatusBtn" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 cursor-pointer bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200">
+          <span id="pinStatusIcon">🔓</span>
+          <span id="pinStatusText">No PIN</span>
+        </button>
+
+        <!-- Edit / View-Only Toggle -->
+        <button id="modeToggleBtn" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100">
+          Edit Mode
+        </button>
+
+        <!-- Share Snapshot Link -->
+        <button id="shareLinkBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs transition flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
           Share Link
         </button>
 
-        <!-- PIN Lock Status -->
-        <button id="pinStatusBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition cursor-pointer">
-          <span id="pinStatusIcon">🔓</span>
-          <span id="pinStatusText">No PIN Set</span>
+        <!-- Undo -->
+        <button id="undoBtn" type="button" disabled title="Undo last change (Ctrl/Cmd+Z)" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 border border-slate-200 transition cursor-pointer">
+          Undo
         </button>
 
-        <!-- View / Edit Mode Toggle -->
-        <button id="modeToggleBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-xs font-semibold text-emerald-800 transition cursor-pointer">
-          <span id="modeDot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
-          <span id="modeToggleText">Edit Mode</span>
-        </button>
+        <!-- Export / Import / Clear -->
+        <div class="flex items-center gap-1.5">
+          <button id="exportBtn" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 transition cursor-pointer">Export</button>
+          <label class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 transition cursor-pointer">
+            Import
+            <input id="importInput" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+          <button id="resetBtn" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition cursor-pointer">Clear Tree</button>
+        </div>
       </div>
     </div>
 
-    <!-- Secondary Toolbar: Search, Zoom, Undo, Backup -->
-    <div class="px-4 py-2 bg-slate-50/80 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-      <!-- Search Bar -->
-      <div class="flex items-center gap-1.5 flex-1 min-w-[220px] max-w-md">
-        <div class="relative flex-1">
-          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1010.5 18a7.5 7.5 0 006.15-3.35z" />
-          </svg>
-          <input id="searchInput" type="search" placeholder="Search name, year, or notes..." class="w-full pl-9 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
-        </div>
-        <span id="searchMeta" class="hidden text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-1 rounded-lg whitespace-nowrap"></span>
-        <button id="nextMatchBtn" type="button" class="hidden px-2.5 py-1.5 text-xs font-semibold rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 transition cursor-pointer whitespace-nowrap">
-          Next &rarr;
-        </button>
-      </div>
-
-      <!-- Zoom, Undo & Data Controls -->
-      <div class="flex flex-wrap items-center gap-1.5">
-        <button id="undoBtn" type="button" disabled title="Undo last change (Ctrl/Cmd+Z)" class="px-2.5 py-1.5 text-xs font-semibold rounded-xl bg-white border border-slate-200 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 transition cursor-pointer">
-          &#8630; Undo
-        </button>
-
-        <div class="inline-flex items-center bg-white border border-slate-200 rounded-xl overflow-hidden text-xs">
-          <button id="zoomOutBtn" type="button" title="Zoom Out" class="px-2.5 py-1.5 hover:bg-slate-100 text-slate-700 font-bold cursor-pointer">&minus;</button>
-          <span id="zoomLabel" class="px-2 py-1.5 font-mono text-[11px] font-semibold text-slate-600 border-x border-slate-100 min-w-[48px] text-center">100%</span>
-          <button id="zoomInBtn" type="button" title="Zoom In" class="px-2.5 py-1.5 hover:bg-slate-100 text-slate-700 font-bold cursor-pointer">+</button>
-          <button id="fitBtn" type="button" title="Fit entire tree on screen" class="px-2.5 py-1.5 border-l border-slate-100 hover:bg-indigo-50 text-indigo-700 font-semibold cursor-pointer">Fit</button>
-        </div>
-
-        <button id="exportBtn" type="button" class="px-2.5 py-1.5 text-xs font-semibold rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 transition cursor-pointer">
-          Export JSON
-        </button>
-        <label class="px-2.5 py-1.5 text-xs font-semibold rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 transition cursor-pointer">
-          Import JSON
-          <input id="importInput" type="file" accept=".json,application/json" class="hidden" />
-        </label>
-        <button id="resetBtn" type="button" class="px-2.5 py-1.5 text-xs font-semibold rounded-xl bg-rose-50 border border-rose-200 hover:bg-rose-100 text-rose-700 transition cursor-pointer">
-          Reset Sample
-        </button>
-      </div>
-    </div>
-
-    <!-- Shared Snapshot Banner (shown when opening a #data=... link) -->
-    <div id="sharedSnapshotBanner" class="hidden px-4 py-2 bg-indigo-600 text-white text-xs flex flex-wrap items-center justify-between gap-2">
-      <span><strong>Viewing Shared Family Tree Snapshot</strong> (View-Only). Save a copy to your browser to edit or add relatives.</span>
+    <!-- Shared Snapshot Banner (shown when opened from a #tree=... link) -->
+    <div id="sharedSnapshotBanner" class="hidden bg-indigo-50 border-t border-indigo-200 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-indigo-900">
       <div class="flex items-center gap-2">
-        <button id="saveSnapshotCopyBtn" type="button" class="px-3 py-1 rounded-lg bg-white text-indigo-700 font-bold hover:bg-indigo-50 transition cursor-pointer">
-          Save Editable Copy
-        </button>
-        <button id="exitSnapshotBtn" type="button" class="px-2.5 py-1 rounded-lg bg-indigo-500 hover:bg-indigo-400 text-white font-semibold transition cursor-pointer">
-          Return to My Tree
-        </button>
+        <span class="font-bold">Shared Snapshot (View-Only):</span>
+        <span>You are viewing a shared family tree link. Save a local copy to make your own edits.</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="saveSnapshotCopyBtn" type="button" class="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold transition cursor-pointer">Save Editable Copy</button>
+        <button id="exitSnapshotBtn" type="button" class="px-2.5 py-1 rounded-lg bg-white border border-indigo-200 hover:bg-indigo-100 text-indigo-700 font-semibold transition cursor-pointer">Back to My Tree</button>
       </div>
     </div>
   </header>
 
-  <!-- Main Workspace -->
+  <!-- ===================================================================== -->
+  <!-- Main Workspace: Sidebar Form + Interactive Canvas                     -->
+  <!-- ===================================================================== -->
   <main class="flex-1 flex flex-col lg:flex-row min-h-0">
-    <!-- Left Editor Sidebar -->
-    <aside id="editorSidebar" class="w-full lg:w-80 xl:w-96 bg-white border-b lg:border-b-0 lg:border-r border-slate-200 p-4 sm:p-5 overflow-y-auto shrink-0">
-      <div class="flex items-center justify-between gap-2 mb-3">
-        <h2 id="formTitle" class="text-base font-bold text-slate-900">Add Family Member</h2>
-        <span id="editingBadge" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Editing</span>
+
+    <!-- Left Editor Panel -->
+    <aside id="editorSidebar" class="w-full lg:w-80 xl:w-88 bg-white border-b lg:border-b-0 lg:border-r border-slate-200 p-4 lg:overflow-y-auto thin-scroll shrink-0">
+      <div class="flex items-center justify-between mb-3">
+        <h2 id="formTitle" class="text-sm font-bold text-slate-900">Add Family Member</h2>
+        <span id="editingBadge" class="hidden text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Editing</span>
       </div>
 
-      <!-- View-Only Mode Warning -->
-      <div id="viewOnlyBanner" class="hidden mb-4 p-3 rounded-xl bg-slate-100 border border-slate-200 text-xs text-slate-700 space-y-1.5">
-        <p class="font-bold text-slate-900">View-Only Mode Active</p>
-        <p>Switch to Edit Mode (or enter the Edit PIN) to add, edit, or remove family members.</p>
+      <!-- Banner when adding a parent for a specific member (including married spouses) -->
+      <div id="addingParentBanner" class="hidden mb-3 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-center justify-between gap-2">
+        <div>
+          <div class="font-bold">Adding Parent For:</div>
+          <div id="addingParentName" class="text-emerald-700 font-semibold"></div>
+        </div>
+        <button id="clearAddingParentBtn" type="button" class="px-2 py-1 rounded-lg bg-white border border-emerald-200 hover:bg-emerald-100 text-emerald-700 font-semibold cursor-pointer">Cancel</button>
       </div>
 
-      <form id="memberForm" class="space-y-3.5">
+      <!-- View-Only Notice -->
+      <div id="viewOnlyBanner" class="hidden mb-3 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+        <div class="font-bold mb-0.5">View-Only Mode Active</div>
+        <p class="text-amber-800 leading-relaxed">Switch to Edit Mode (or unlock with the Edit PIN) to add, update, or remove family members.</p>
+      </div>
+
+      <form id="memberForm" class="space-y-3">
         <input type="hidden" id="memberId" />
-        <input type="hidden" id="childForParentId" />
+        <input type="hidden" id="pendingChildId" />
 
-        <!-- Contextual Banner when clicking + Parent on a member card -->
-        <div id="addingParentBanner" class="hidden p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2 text-xs text-emerald-900">
-          <span>Adding parent for <strong id="addingParentName"></strong></span>
-          <button id="clearAddingParentBtn" type="button" title="Cancel adding parent" class="px-1.5 py-0.5 rounded-md hover:bg-emerald-100 text-emerald-700 font-bold cursor-pointer">&times;</button>
+        <div>
+          <label for="nameInput" class="block text-xs font-semibold text-slate-700 mb-1">Full Name *</label>
+          <input id="nameInput" type="text" required placeholder="e.g., Elena Vance" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-white" />
         </div>
 
         <div>
-          <label for="nameInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Full Name *</label>
-          <input id="nameInput" type="text" required placeholder="e.g., Elena Vance" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-        </div>
-
-        <div>
-          <label for="spouseSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Married / Partnered To (optional)</label>
-          <select id="spouseSelect" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <label for="spouseSelect" class="block text-xs font-semibold text-slate-700 mb-1">Married / Partnered To (optional)</label>
+          <select id="spouseSelect" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
             <option value="">Single / No Linked Spouse</option>
           </select>
         </div>
 
         <div>
-          <label for="marriageNoteInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Marriage Year / Label (shown on bridge)</label>
-          <input id="marriageNoteInput" type="text" placeholder="e.g., m. 1995 or Married 2018" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <label for="marriageNoteInput" class="block text-xs font-semibold text-slate-700 mb-1">Marriage Year / Label (optional)</label>
+          <input id="marriageNoteInput" type="text" placeholder="e.g., m. 1995 or Married 2018" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white" />
         </div>
 
         <div>
-          <label for="datesInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Birth / Life Years</label>
-          <input id="datesInput" type="text" placeholder="e.g., 1984 – Present" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <label for="datesInput" class="block text-xs font-semibold text-slate-700 mb-1">Birth / Life Years</label>
+          <input id="datesInput" type="text" placeholder="e.g., 1984 – Present" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white" />
         </div>
 
         <div>
-          <label for="parentSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Parent / Couple Branch</label>
-          <select id="parentSelect" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <label for="parentSelect" class="block text-xs font-semibold text-slate-700 mb-1">Parent / Couple Branch</label>
+          <select id="parentSelect" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
             <option value="">None (Root / Top Generation)</option>
           </select>
         </div>
 
         <div>
-          <label for="colorInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Card Accent Color</label>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Card Accent Color</label>
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2">
-              <input id="colorInput" type="color" value="#4f46e5" class="w-10 h-9 rounded-lg border border-slate-200 cursor-pointer p-0.5 bg-white" />
+              <input id="colorInput" type="color" value="#4f46e5" class="w-9 h-9 rounded-lg border border-slate-200 cursor-pointer p-0.5 bg-white" />
               <span id="colorHex" class="text-xs font-mono text-slate-500">#4f46e5</span>
             </div>
-            <div class="flex items-center gap-1.5" aria-label="Quick color presets">
-              <button type="button" data-color="#4f46e5" class="color-swatch w-5 h-5 rounded-full bg-indigo-600 border border-black/10 cursor-pointer" title="Indigo"></button>
-              <button type="button" data-color="#e11d48" class="color-swatch w-5 h-5 rounded-full bg-rose-600 border border-black/10 cursor-pointer" title="Rose"></button>
-              <button type="button" data-color="#0d9488" class="color-swatch w-5 h-5 rounded-full bg-teal-600 border border-black/10 cursor-pointer" title="Teal"></button>
-              <button type="button" data-color="#0284c7" class="color-swatch w-5 h-5 rounded-full bg-sky-600 border border-black/10 cursor-pointer" title="Sky"></button>
-              <button type="button" data-color="#7c3aed" class="color-swatch w-5 h-5 rounded-full bg-violet-600 border border-black/10 cursor-pointer" title="Violet"></button>
-              <button type="button" data-color="#d97706" class="color-swatch w-5 h-5 rounded-full bg-amber-600 border border-black/10 cursor-pointer" title="Amber"></button>
+            <div class="flex items-center gap-1.5" id="colorSwatches">
+              <button type="button" data-color="#4f46e5" class="w-5 h-5 rounded-full bg-indigo-600 ring-1 ring-black/10 hover:scale-110 transition cursor-pointer" title="Indigo"></button>
+              <button type="button" data-color="#e11d48" class="w-5 h-5 rounded-full bg-rose-600 ring-1 ring-black/10 hover:scale-110 transition cursor-pointer" title="Rose"></button>
+              <button type="button" data-color="#0d9488" class="w-5 h-5 rounded-full bg-teal-600 ring-1 ring-black/10 hover:scale-110 transition cursor-pointer" title="Teal"></button>
+              <button type="button" data-color="#0284c7" class="w-5 h-5 rounded-full bg-sky-600 ring-1 ring-black/10 hover:scale-110 transition cursor-pointer" title="Sky"></button>
+              <button type="button" data-color="#7c3aed" class="w-5 h-5 rounded-full bg-violet-600 ring-1 ring-black/10 hover:scale-110 transition cursor-pointer" title="Violet"></button>
+              <button type="button" data-color="#d97706" class="w-5 h-5 rounded-full bg-amber-600 ring-1 ring-black/10 hover:scale-110 transition cursor-pointer" title="Amber"></button>
             </div>
           </div>
         </div>
 
         <div>
-          <label for="notesInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Notes / Bio</label>
-          <textarea id="notesInput" rows="3" placeholder="Birthplace, hobbies, or family stories..." class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-y"></textarea>
+          <label for="notesInput" class="block text-xs font-semibold text-slate-700 mb-1">Notes / Bio</label>
+          <textarea id="notesInput" rows="2" placeholder="Hometown, career, stories..." class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white resize-y"></textarea>
         </div>
 
         <div class="flex items-center gap-2 pt-1">
-          <button id="saveBtn" type="submit" class="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer">
+          <button id="saveBtn" type="submit" class="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-xs transition cursor-pointer">
             Add to Tree
           </button>
           <button id="cancelEditBtn" type="button" class="hidden py-2.5 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition cursor-pointer">
@@ -345,81 +338,109 @@
         </div>
       </form>
 
-      <div class="mt-6 pt-4 border-t border-slate-100 text-xs text-slate-500 space-y-1.5">
-        <p id="lastUpdatedMeta" class="text-[11px] text-slate-400">Saved locally in browser storage</p>
-        <p class="font-semibold text-slate-700">Quick Tips:</p>
-        <p>&bull; Click <strong>+ Parent</strong> on any card without parents (including spouses like Hannah Lin or Mateo Ruiz) to add their parents.</p>
-        <p>&bull; Click <strong>+ Spouse</strong> on any card to link a married partner side-by-side.</p>
-        <p>&bull; Click <strong>+ Child</strong> on either partner to branch shared children from the heart bridge.</p>
-        <p>&bull; Drag (or touch-drag) the canvas to pan, scroll/pinch to zoom, or click <strong>Fit</strong>.</p>
-        <p>&bull; Use <strong>Share Link</strong> in the top bar to send relatives a direct link to your tree.</p>
+      <!-- Save status & Quick tips -->
+      <div class="mt-4 pt-3 border-t border-slate-100 text-[11px] text-slate-500 space-y-2">
+        <div id="saveStatusText" class="font-medium text-emerald-600">Saved locally</div>
+        <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-100 space-y-1">
+          <div class="font-semibold text-slate-700">Quick Tips:</div>
+          <p>• Click <span class="font-semibold text-rose-600">+ Spouse</span> on a single card to add a partner side-by-side.</p>
+          <p>• Click <span class="font-semibold text-emerald-700">+ Parent</span> on any card (including spouses!) to add their parents.</p>
+          <p>• Click <span class="font-semibold text-indigo-700">+ Child</span> on either partner to branch children from the heart.</p>
+          <p>• Drag the canvas to pan, scroll to zoom, or press <span class="font-semibold">Fit</span>.</p>
+        </div>
       </div>
     </aside>
 
-    <!-- Interactive Family Tree Canvas -->
-    <section id="canvasViewport" class="flex-1 relative overflow-hidden canvas-dots min-h-[60vh] lg:min-h-0 cursor-grab active:cursor-grabbing select-none touch-none">
-      <div id="treeStage">
-        <svg id="connectorSvg" aria-hidden="true"></svg>
-        <div id="treeContainer" aria-live="polite"></div>
+    <!-- Right Interactive Tree Canvas -->
+    <section class="flex-1 relative flex flex-col min-h-[520px] lg:min-h-0 overflow-hidden canvas-dots">
+      <!-- Floating Top Toolbar: Search + Zoom Controls -->
+      <div class="absolute top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+        <!-- Search Box -->
+        <div class="pointer-events-auto flex items-center bg-white/95 backdrop-blur border border-slate-200 rounded-xl shadow-sm px-2.5 py-1.5 gap-1.5 w-full sm:w-auto sm:min-w-[260px]">
+          <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+          <input id="searchInput" type="text" placeholder="Search name, dates, notes..." class="w-full text-xs bg-transparent focus:outline-none text-slate-800" />
+          <span id="searchCount" class="hidden text-[11px] font-semibold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded-md whitespace-nowrap"></span>
+          <button id="searchNextBtn" type="button" class="hidden px-2 py-0.5 text-[11px] font-semibold rounded-md bg-amber-100 hover:bg-amber-200 text-amber-800 cursor-pointer">Next</button>
+          <button id="searchClearBtn" type="button" class="hidden text-slate-400 hover:text-slate-700 text-xs font-bold px-1 cursor-pointer" title="Clear search">×</button>
+        </div>
+
+        <!-- Zoom & Fit Controls -->
+        <div class="pointer-events-auto flex items-center bg-white/95 backdrop-blur border border-slate-200 rounded-xl shadow-sm p-1 gap-1">
+          <button id="zoomOutBtn" type="button" class="w-8 h-8 rounded-lg hover:bg-slate-100 font-bold text-slate-700 transition cursor-pointer" title="Zoom Out">−</button>
+          <button id="zoomResetBtn" type="button" class="px-2 h-8 rounded-lg hover:bg-slate-100 text-xs font-semibold text-slate-700 min-w-[48px] transition cursor-pointer" title="Reset to 100%">100%</button>
+          <button id="zoomInBtn" type="button" class="w-8 h-8 rounded-lg hover:bg-slate-100 font-bold text-slate-700 transition cursor-pointer" title="Zoom In">+</button>
+          <div class="w-px h-5 bg-slate-200 mx-0.5"></div>
+          <button id="fitBtn" type="button" class="px-2.5 h-8 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition cursor-pointer" title="Fit entire tree on screen">Fit</button>
+        </div>
+      </div>
+
+      <!-- Pannable / Zoomable Viewport -->
+      <div id="canvasViewport" class="flex-1 w-full h-full overflow-hidden relative cursor-grab active:cursor-grabbing">
+        <div id="treeStage">
+          <!-- Pixel-accurate SVG layer for all parent-child & in-law connectors -->
+          <svg id="connectorSvg" aria-hidden="true"></svg>
+          <!-- Flex-arranged generation trees -->
+          <div id="treeContainer"></div>
+        </div>
       </div>
     </section>
   </main>
 
-  <!-- Toast Notification -->
+  <!-- ===================================================================== -->
+  <!-- Toast Notification                                                    -->
+  <!-- ===================================================================== -->
   <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold text-white bg-slate-900 transition-all"></div>
 
-  <!-- Modal: Join / Switch Tree -->
-  <div id="switchTreeModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4" role="dialog" aria-modal="true">
-    <div class="modal-card bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md p-5 space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold text-slate-900">Join or Switch Family Tree</h3>
-        <button type="button" data-close-modal="switchTreeModal" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 font-bold text-lg cursor-pointer">&times;</button>
+  <!-- ===================================================================== -->
+  <!-- Modal: Switch / Create Tree Code                                      -->
+  <!-- ===================================================================== -->
+  <div id="switchTreeModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md p-5">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="text-base font-bold text-slate-900">Switch or Create Tree</h3>
+        <button type="button" data-close-modal="switchTreeModal" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 text-lg leading-none cursor-pointer">×</button>
       </div>
-      <p class="text-xs text-slate-600 leading-relaxed">
-        Enter an existing Tree Code stored in this browser to switch to it, or generate a fresh Tree Code for a new family branch.
-      </p>
+      <p class="text-xs text-slate-500 mb-4">Enter a Tree Code stored in this browser, or generate a new code to start a separate family branch.</p>
       <form id="switchTreeForm" class="space-y-3">
         <div>
-          <label for="switchCodeInput" class="block text-xs font-semibold text-slate-700 mb-1">Tree Code</label>
+          <label for="treeCodeInput" class="block text-xs font-semibold text-slate-700 mb-1">Tree Code</label>
           <div class="flex gap-2">
-            <input id="switchCodeInput" type="text" required placeholder="e.g., TREE-SMITH" class="flex-1 px-3 py-2 text-sm font-mono uppercase border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input id="treeCodeInput" type="text" required placeholder="e.g., MY-TREE" class="flex-1 px-3 py-2 text-sm font-mono uppercase rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             <button id="generateCodeBtn" type="button" class="px-3 py-2 text-xs font-semibold rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">New Code</button>
           </div>
         </div>
         <div>
-          <label for="switchTitleInput" class="block text-xs font-semibold text-slate-700 mb-1">Tree Name (optional)</label>
-          <input id="switchTitleInput" type="text" placeholder="e.g., The Vance Family" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <label for="treeTitleInput" class="block text-xs font-semibold text-slate-700 mb-1">Tree Title (optional)</label>
+          <input id="treeTitleInput" type="text" placeholder="e.g., My Family Tree" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
         <div class="flex justify-end gap-2 pt-2">
-          <button type="button" data-close-modal="switchTreeModal" class="px-3.5 py-2 text-xs font-semibold rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">Cancel</button>
+          <button type="button" data-close-modal="switchTreeModal" class="px-4 py-2 text-xs font-semibold rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">Cancel</button>
           <button type="submit" class="px-4 py-2 text-xs font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer">Load Tree</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Modal: Manage / Unlock Edit PIN -->
-  <div id="pinModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4" role="dialog" aria-modal="true">
-    <div class="modal-card bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md p-5 space-y-4">
-      <div class="flex items-center justify-between">
+  <!-- ===================================================================== -->
+  <!-- Modal: Manage / Unlock Edit PIN                                       -->
+  <!-- ===================================================================== -->
+  <div id="pinModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md p-5">
+      <div class="flex items-center justify-between mb-2">
         <h3 id="pinModalTitle" class="text-base font-bold text-slate-900">Manage Edit PIN</h3>
-        <button type="button" data-close-modal="pinModal" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 font-bold text-lg cursor-pointer">&times;</button>
+        <button type="button" data-close-modal="pinModal" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 text-lg leading-none cursor-pointer">×</button>
       </div>
-      <p id="pinModalDesc" class="text-xs text-slate-600 leading-relaxed">
-        Set a 4–8 character Edit PIN so visitors open in View-Only mode unless they unlock editing with the PIN.
-      </p>
+      <p id="pinModalDesc" class="text-xs text-slate-500 mb-4">Protect this tree with a 4–8 character Edit PIN so it opens in View-Only mode until unlocked.</p>
       <form id="pinForm" class="space-y-3">
         <div>
-          <label for="pinInput" class="block text-xs font-semibold text-slate-700 mb-1">Edit PIN (4–8 chars)</label>
-          <input id="pinInput" type="password" minlength="4" maxlength="8" autocomplete="off" placeholder="Enter PIN..." class="w-full px-3 py-2 text-sm font-mono tracking-widest border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <label for="pinInput" class="block text-xs font-semibold text-slate-700 mb-1">Edit PIN (4–8 characters)</label>
+          <input id="pinInput" type="password" minlength="4" maxlength="8" autocomplete="off" placeholder="Enter PIN" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <p id="pinErrorText" class="hidden text-xs text-rose-600 mt-1 font-medium"></p>
         </div>
-        <p id="pinErrorMsg" class="hidden text-xs font-semibold text-rose-600"></p>
         <div class="flex items-center justify-between gap-2 pt-2">
-          <button id="removePinBtn" type="button" class="hidden px-3 py-2 text-xs font-semibold rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 cursor-pointer">
-            Remove PIN
-          </button>
+          <button id="removePinBtn" type="button" class="hidden px-3 py-2 text-xs font-semibold rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 cursor-pointer">Remove PIN</button>
           <div class="flex items-center gap-2 ml-auto">
-            <button type="button" data-close-modal="pinModal" class="px-3.5 py-2 text-xs font-semibold rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">Cancel</button>
+            <button type="button" data-close-modal="pinModal" class="px-4 py-2 text-xs font-semibold rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">Cancel</button>
             <button id="pinSubmitBtn" type="submit" class="px-4 py-2 text-xs font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer">Save PIN</button>
           </div>
         </div>
@@ -427,155 +448,97 @@
     </div>
   </div>
 
-  <!-- Modal: Custom Confirmation Dialog -->
-  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4" role="dialog" aria-modal="true">
-    <div class="modal-card bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-sm p-5 space-y-4">
-      <h3 id="confirmTitle" class="text-base font-bold text-slate-900">Are you sure?</h3>
-      <p id="confirmMessage" class="text-xs text-slate-600 leading-relaxed"></p>
-      <div class="flex justify-end gap-2 pt-1">
-        <button id="confirmCancelBtn" type="button" class="px-3.5 py-2 text-xs font-semibold rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">Cancel</button>
+  <!-- ===================================================================== -->
+  <!-- Modal: Custom Confirmation Dialog (replaces window.confirm)           -->
+  <!-- ===================================================================== -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-sm p-5">
+      <h3 id="confirmTitle" class="text-base font-bold text-slate-900 mb-1.5">Confirm Action</h3>
+      <p id="confirmMessage" class="text-xs text-slate-600 leading-relaxed mb-4"></p>
+      <div class="flex justify-end gap-2">
+        <button id="confirmCancelBtn" type="button" class="px-4 py-2 text-xs font-semibold rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">Cancel</button>
         <button id="confirmOkBtn" type="button" class="px-4 py-2 text-xs font-semibold rounded-xl bg-rose-600 hover:bg-rose-700 text-white cursor-pointer">Confirm</button>
       </div>
     </div>
   </div>
 
+  <!-- ===================================================================== -->
+  <!-- Application Script                                                    -->
+  <!-- ===================================================================== -->
   <script>
     (function () {
       "use strict";
 
       // =========================================================================
-      // 1. Sample Family Data & Storage Constants
+      // 1. Legacy Sample Detection (ensures fresh starts stay blank, no sample)
       // =========================================================================
-      const ACTIVE_CODE_KEY = "family_tree_studio_active_code_v2";
-      const TREE_STORAGE_PREFIX = "family_tree_studio_tree_v2_";
-
-      const SAMPLE_MEMBERS = [
-        {
-          id: "fam_1",
-          name: "Arthur Vance",
-          spouseId: "fam_1b",
-          marriageNote: "m. 1965",
-          dates: "1940 – 2019",
-          parentId: "",
-          color: "#4f46e5",
-          notes: "Built the family lakeside cabin in Maine and taught high school history for 35 years."
-        },
-        {
-          id: "fam_1b",
-          name: "Clara Bennett",
-          spouseId: "fam_1",
-          marriageNote: "m. 1965",
-          dates: "1943 – Present",
-          parentId: "",
-          color: "#e11d48",
-          notes: "Watercolor painter, avid gardener, and keeper of the family photo albums."
-        },
-        {
-          id: "fam_2",
-          name: "David Vance",
-          spouseId: "fam_2b",
-          marriageNote: "m. 1995",
-          dates: "1968 – Present",
-          parentId: "fam_1",
-          color: "#0d9488",
-          notes: "Architect in Boston; loves sailing and weekend woodworking."
-        },
-        {
-          id: "fam_2b",
-          name: "Hannah Lin",
-          spouseId: "fam_2",
-          marriageNote: "m. 1995",
-          dates: "1970 – Present",
-          parentId: "",
-          color: "#0284c7",
-          notes: "Pediatrician and marathon runner who organizes the annual summer reunion."
-        },
-        {
-          id: "fam_3",
-          name: "Eleanor Vance-Ruiz",
-          spouseId: "fam_3b",
-          marriageNote: "m. 1999",
-          dates: "1971 – Present",
-          parentId: "fam_1",
-          color: "#7c3aed",
-          notes: "Marine biologist and avid classical cellist."
-        },
-        {
-          id: "fam_3b",
-          name: "Mateo Ruiz",
-          spouseId: "fam_3",
-          marriageNote: "m. 1999",
-          dates: "1969 – Present",
-          parentId: "",
-          color: "#d97706",
-          notes: "Chef and cookbook author specializing in coastal cuisine."
-        },
-        {
-          id: "fam_4",
-          name: "Maya Vance",
-          spouseId: "",
-          marriageNote: "",
-          dates: "1997 – Present",
-          parentId: "fam_2",
-          color: "#e11d48",
-          notes: "Botanist and sourdough baker living in Portland."
-        },
-        {
-          id: "fam_5",
-          name: "Liam Vance",
-          spouseId: "fam_5b",
-          marriageNote: "m. 2024",
-          dates: "2000 – Present",
-          parentId: "fam_2",
-          color: "#d97706",
-          notes: "Aerospace engineer and trail runner."
-        },
-        {
-          id: "fam_5b",
-          name: "Priya Patel",
-          spouseId: "fam_5",
-          marriageNote: "m. 2024",
-          dates: "2000 – Present",
-          parentId: "",
-          color: "#0d9488",
-          notes: "UX researcher and weekend ceramicist."
-        },
-        {
-          id: "fam_6",
-          name: "Sofia Ruiz",
-          spouseId: "",
-          marriageNote: "",
-          dates: "2002 – Present",
-          parentId: "fam_3",
-          color: "#0284c7",
-          notes: "Studying environmental design and photography."
-        }
-      ];
+      function isOldDefaultSample(list) {
+        if (!Array.isArray(list) || list.length !== 10) return false;
+        const names = new Set(list.map((m) => m && m.name));
+        return (
+          names.has("Arthur Vance") &&
+          names.has("Clara Bennett") &&
+          names.has("David Vance") &&
+          names.has("Hannah Lin") &&
+          names.has("Sofia Ruiz")
+        );
+      }
 
       // =========================================================================
-      // 2. DOM References
+      // 2. Application State
       // =========================================================================
-      const treeTitleHeading = document.getElementById("treeTitleHeading");
+      const STORAGE_PREFIX = "family_tree_studio_v3_";
+      const LAST_CODE_KEY = "family_tree_studio_last_code_v3";
+
+      let activeTreeCode = "MY-TREE";
+      try {
+        activeTreeCode = localStorage.getItem(LAST_CODE_KEY) || "MY-TREE";
+      } catch (err) {
+        activeTreeCode = "MY-TREE";
+      }
+
+      let treeTitle = "Family Tree Studio";
+      let members = [];
+      let treePin = "";
+      let isPinUnlocked = true;
+      let isViewOnly = false;
+      let isViewingSharedSnapshot = false;
+      let lastRenderedCount = 0;
+
+      // Undo history stack (stores serialized JSON snapshots of members)
+      let undoStack = [];
+      const MAX_UNDO = 30;
+
+      // Search state
+      let searchQuery = "";
+      let searchMatchIds = [];
+      let searchMatchIndex = 0;
+
+      // Viewport pan & zoom state
+      let zoom = 1;
+      let panX = 40;
+      let panY = 56;
+      const MIN_ZOOM = 0.25;
+      const MAX_ZOOM = 2.0;
+
+      // Active modal confirmation resolver & toast timer
+      let confirmResolver = null;
+      let toastTimer = null;
+
+      // =========================================================================
+      // 3. DOM References
+      // =========================================================================
+      const headerTreeTitle = document.getElementById("headerTreeTitle");
       const memberCountBadge = document.getElementById("memberCountBadge");
-      const treeCodeDisplay = document.getElementById("treeCodeDisplay");
+      const activeCodeDisplay = document.getElementById("activeCodeDisplay");
       const copyCodeBtn = document.getElementById("copyCodeBtn");
       const switchTreeBtn = document.getElementById("switchTreeBtn");
-      const shareLinkBtn = document.getElementById("shareLinkBtn");
       const pinStatusBtn = document.getElementById("pinStatusBtn");
       const pinStatusIcon = document.getElementById("pinStatusIcon");
       const pinStatusText = document.getElementById("pinStatusText");
       const modeToggleBtn = document.getElementById("modeToggleBtn");
-      const modeDot = document.getElementById("modeDot");
-      const modeToggleText = document.getElementById("modeToggleText");
-
-      const searchInput = document.getElementById("searchInput");
-      const searchMeta = document.getElementById("searchMeta");
-      const nextMatchBtn = document.getElementById("nextMatchBtn");
+      const shareLinkBtn = document.getElementById("shareLinkBtn");
       const undoBtn = document.getElementById("undoBtn");
-      const zoomOutBtn = document.getElementById("zoomOutBtn");
-      const zoomLabel = document.getElementById("zoomLabel");
-      const zoomInBtn = document.getElementById("zoomInBtn");
-      const fitBtn = document.getElementById("fitBtn");
       const exportBtn = document.getElementById("exportBtn");
       const importInput = document.getElementById("importInput");
       const resetBtn = document.getElementById("resetBtn");
@@ -585,15 +548,16 @@
       const exitSnapshotBtn = document.getElementById("exitSnapshotBtn");
 
       const editorSidebar = document.getElementById("editorSidebar");
-      const form = document.getElementById("memberForm");
       const formTitle = document.getElementById("formTitle");
       const editingBadge = document.getElementById("editingBadge");
-      const viewOnlyBanner = document.getElementById("viewOnlyBanner");
-      const memberIdInput = document.getElementById("memberId");
-      const childForParentIdInput = document.getElementById("childForParentId");
       const addingParentBanner = document.getElementById("addingParentBanner");
       const addingParentName = document.getElementById("addingParentName");
       const clearAddingParentBtn = document.getElementById("clearAddingParentBtn");
+      const viewOnlyBanner = document.getElementById("viewOnlyBanner");
+
+      const form = document.getElementById("memberForm");
+      const memberIdInput = document.getElementById("memberId");
+      const pendingChildIdInput = document.getElementById("pendingChildId");
       const nameInput = document.getElementById("nameInput");
       const spouseSelect = document.getElementById("spouseSelect");
       const marriageNoteInput = document.getElementById("marriageNoteInput");
@@ -604,19 +568,29 @@
       const notesInput = document.getElementById("notesInput");
       const saveBtn = document.getElementById("saveBtn");
       const cancelEditBtn = document.getElementById("cancelEditBtn");
-      const lastUpdatedMeta = document.getElementById("lastUpdatedMeta");
+      const saveStatusText = document.getElementById("saveStatusText");
+
+      const searchInput = document.getElementById("searchInput");
+      const searchCount = document.getElementById("searchCount");
+      const searchNextBtn = document.getElementById("searchNextBtn");
+      const searchClearBtn = document.getElementById("searchClearBtn");
+
+      const zoomInBtn = document.getElementById("zoomInBtn");
+      const zoomOutBtn = document.getElementById("zoomOutBtn");
+      const zoomResetBtn = document.getElementById("zoomResetBtn");
+      const fitBtn = document.getElementById("fitBtn");
 
       const canvasViewport = document.getElementById("canvasViewport");
       const treeStage = document.getElementById("treeStage");
       const connectorSvg = document.getElementById("connectorSvg");
       const treeContainer = document.getElementById("treeContainer");
+
       const toastEl = document.getElementById("toast");
 
-      // Modals
       const switchTreeModal = document.getElementById("switchTreeModal");
       const switchTreeForm = document.getElementById("switchTreeForm");
-      const switchCodeInput = document.getElementById("switchCodeInput");
-      const switchTitleInput = document.getElementById("switchTitleInput");
+      const treeCodeInput = document.getElementById("treeCodeInput");
+      const treeTitleInput = document.getElementById("treeTitleInput");
       const generateCodeBtn = document.getElementById("generateCodeBtn");
 
       const pinModal = document.getElementById("pinModal");
@@ -624,7 +598,7 @@
       const pinModalDesc = document.getElementById("pinModalDesc");
       const pinForm = document.getElementById("pinForm");
       const pinInput = document.getElementById("pinInput");
-      const pinErrorMsg = document.getElementById("pinErrorMsg");
+      const pinErrorText = document.getElementById("pinErrorText");
       const removePinBtn = document.getElementById("removePinBtn");
       const pinSubmitBtn = document.getElementById("pinSubmitBtn");
 
@@ -635,41 +609,10 @@
       const confirmOkBtn = document.getElementById("confirmOkBtn");
 
       // =========================================================================
-      // 3. Application State
+      // 4. UI Helpers (Toast, Clipboard, Confirmation Modal, Undo)
       // =========================================================================
-      let activeTreeCode = localStorage.getItem(ACTIVE_CODE_KEY) || "TREE-VANCE";
-      let treeTitle = "Family Tree Studio";
-      let members = [];
-      let treePin = "";
-      let pinUnlockedThisSession = false;
-      let isViewOnlyMode = false;
-      let isViewingSharedSnapshot = false;
-
-      // Undo history (up to 30 steps)
-      let undoStack = [];
-
-      // Maps any member ID (including the second spouse) to the canonical option value in #parentSelect
-      let canonicalParentOptionMap = new Map();
-      // Computed generation index (0 = earliest ancestor) for every member
-      let memberGenerations = new Map();
-
-      // Search state
-      let searchQuery = "";
-      let searchMatchIds = [];
-      let activeSearchIndex = 0;
-
-      // Pan & Zoom state
-      let zoomLevel = 1;
-      let panX = 0;
-      let panY = 0;
-      const MIN_ZOOM = 0.25;
-      const MAX_ZOOM = 2.0;
-
-      // =========================================================================
-      // 4. Utility Helpers (Toast, Clipboard, Confirmation, Modals)
-      // =========================================================================
-      let toastTimer = null;
       function showToast(message, isError = false) {
+        if (!toastEl) return;
         toastEl.textContent = message;
         toastEl.className = `fixed bottom-5 right-5 z-50 max-w-sm px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold text-white transition-all ${
           isError ? "bg-rose-600" : "bg-slate-900"
@@ -678,110 +621,78 @@
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => {
           toastEl.classList.add("hidden");
-        }, 3000);
+        }, 2800);
       }
 
+      // iFrame-safe clipboard copy helper using document.execCommand('copy')
       function copyTextToClipboard(text) {
         try {
-          const ta = document.createElement("textarea");
-          ta.value = text;
-          ta.setAttribute("readonly", "");
-          ta.style.position = "fixed";
-          ta.style.top = "-9999px";
-          document.body.appendChild(ta);
-          ta.select();
-          const ok = document.execCommand("copy");
-          document.body.removeChild(ta);
-          if (ok) return true;
+          const temp = document.createElement("textarea");
+          temp.value = text;
+          temp.setAttribute("readonly", "");
+          temp.style.position = "fixed";
+          temp.style.opacity = "0";
+          document.body.appendChild(temp);
+          temp.select();
+          const copied = document.execCommand("copy");
+          document.body.removeChild(temp);
+          if (copied) return true;
         } catch (err) {
-          // Fall through to async API
-        }
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).catch(() => {});
-          return true;
+          // Ignore and try fallback
         }
         return false;
       }
 
-      function openModal(modalEl) {
-        modalEl.classList.remove("hidden");
-        modalEl.classList.add("flex");
-      }
-
-      function closeModal(modalEl) {
-        modalEl.classList.add("hidden");
-        modalEl.classList.remove("flex");
-      }
-
-      let pendingConfirmResolve = null;
       function askConfirmation(title, message, okLabel = "Confirm") {
         confirmTitle.textContent = title;
         confirmMessage.textContent = message;
         confirmOkBtn.textContent = okLabel;
-        openModal(confirmModal);
+        confirmModal.classList.remove("hidden");
+        confirmOkBtn.focus();
         return new Promise((resolve) => {
-          pendingConfirmResolve = resolve;
+          confirmResolver = resolve;
         });
       }
 
-      function finishConfirmation(result) {
-        closeModal(confirmModal);
-        if (pendingConfirmResolve) {
-          const fn = pendingConfirmResolve;
-          pendingConfirmResolve = null;
+      function closeConfirm(result) {
+        confirmModal.classList.add("hidden");
+        if (confirmResolver) {
+          const fn = confirmResolver;
+          confirmResolver = null;
           fn(result);
         }
       }
 
-      confirmCancelBtn.addEventListener("click", () => finishConfirmation(false));
-      confirmOkBtn.addEventListener("click", () => finishConfirmation(true));
-
-      document.querySelectorAll("[data-close-modal]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const target = document.getElementById(btn.dataset.closeModal);
-          if (target) closeModal(target);
-        });
-      });
-
-      // Close modals on backdrop click
-      [switchTreeModal, pinModal, confirmModal].forEach((modal) => {
-        modal.addEventListener("click", (e) => {
-          if (e.target === modal) {
-            if (modal === confirmModal) {
-              finishConfirmation(false);
-            } else {
-              closeModal(modal);
-            }
-          }
-        });
-      });
-
-      // Escape key closes open modals; Ctrl/Cmd+Z triggers Undo
-      document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") {
-          if (!confirmModal.classList.contains("hidden")) finishConfirmation(false);
-          if (!switchTreeModal.classList.contains("hidden")) closeModal(switchTreeModal);
-          if (!pinModal.classList.contains("hidden")) closeModal(pinModal);
-        }
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !e.shiftKey) {
-          const tag = (document.activeElement && document.activeElement.tagName || "").toLowerCase();
-          if (tag !== "input" && tag !== "textarea" && tag !== "select") {
-            e.preventDefault();
-            performUndo();
-          }
-        }
-      });
-
-      // =========================================================================
-      // 5. Data Normalization, Persistence, Undo & Shareable Snapshot Links
-      // =========================================================================
-      function cloneMembers(list) {
-        return JSON.parse(JSON.stringify(list));
+      function pushUndoSnapshot() {
+        undoStack.push(JSON.stringify(members));
+        if (undoStack.length > MAX_UNDO) undoStack.shift();
+        updateUndoButton();
       }
 
+      function updateUndoButton() {
+        undoBtn.disabled = undoStack.length === 0 || !canEditTree();
+      }
+
+      function performUndo() {
+        if (!canEditTree() || undoStack.length === 0) return;
+        try {
+          const previous = JSON.parse(undoStack.pop());
+          members = normalizeMembers(previous);
+          resetForm();
+          renderTree();
+          saveTreeData("Undid last change");
+          updateUndoButton();
+          showToast("Undid last change");
+        } catch (err) {
+          showToast("Could not undo previous step", true);
+        }
+      }
+
+      // =========================================================================
+      // 5. Data Normalization, Storage & URL Snapshot Sharing
+      // =========================================================================
       function normalizeMembers(rawList) {
         if (!Array.isArray(rawList)) return [];
-
         const list = rawList.map((item, idx) => ({
           id: String(item.id || `fam_${idx}_${Date.now()}`),
           name: String(item.name || "Unnamed Member").trim(),
@@ -794,14 +705,14 @@
           notes: String(item.notes || "")
         }));
 
-        // Upgrade legacy string `spouse` fields into proper linked spouse cards
+        // Upgrade legacy string spouse fields into proper side-by-side cards
         const generatedSpouses = [];
         for (const m of list) {
           if (!m.spouseId && m.legacySpouse) {
-            const newSpouseId = `${m.id}_sp`;
-            m.spouseId = newSpouseId;
+            const spId = `${m.id}_sp`;
+            m.spouseId = spId;
             generatedSpouses.push({
-              id: newSpouseId,
+              id: spId,
               name: m.legacySpouse,
               spouseId: m.id,
               marriageNote: m.marriageNote || "",
@@ -817,9 +728,9 @@
         const combined = [...list, ...generatedSpouses];
         const byId = new Map(combined.map((m) => [m.id, m]));
 
-        // Enforce symmetric bidirectional spouseId links and valid parentIds
+        // Enforce symmetric bidirectional spouse links and valid parent IDs
         for (const m of combined) {
-          if (m.parentId === m.id || (m.parentId && !byId.has(m.parentId))) {
+          if (m.parentId && (!byId.has(m.parentId) || m.parentId === m.id)) {
             m.parentId = "";
           }
           if (m.spouseId) {
@@ -834,181 +745,167 @@
             }
           }
         }
-
         return combined;
       }
 
-      function pushUndoState() {
-        undoStack.push(cloneMembers(members));
-        if (undoStack.length > 30) undoStack.shift();
-        updateUndoButton();
-      }
-
-      function updateUndoButton() {
-        undoBtn.disabled = undoStack.length === 0 || !canEditTree();
-      }
-
-      function performUndo() {
-        if (undoStack.length === 0 || !canEditTree()) return;
-        members = undoStack.pop();
-        resetForm();
-        renderTree();
-        saveTreeData("Undid last change");
-        updateUndoButton();
-      }
-
-      function getStorageKey(code) {
-        return TREE_STORAGE_PREFIX + code.toUpperCase();
-      }
-
-      function saveTreeData(statusLabel = "Saved") {
+      function saveTreeData(actionLabel = "Saved") {
         if (isViewingSharedSnapshot) return;
         try {
           const payload = {
-            title: treeTitle,
-            pin: treePin,
+            treeTitle,
+            treePin,
             members,
             updatedAt: new Date().toISOString()
           };
-          localStorage.setItem(getStorageKey(activeTreeCode), JSON.stringify(payload));
-          localStorage.setItem(ACTIVE_CODE_KEY, activeTreeCode);
-          const timeStr = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" });
-          lastUpdatedMeta.textContent = `${statusLabel} • ${timeStr}`;
+          localStorage.setItem(STORAGE_PREFIX + activeTreeCode, JSON.stringify(payload));
+          localStorage.setItem(LAST_CODE_KEY, activeTreeCode);
+          const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+          saveStatusText.textContent = `${actionLabel} • ${timeStr}`;
         } catch (err) {
-          showToast("Could not save to browser storage", true);
+          saveStatusText.textContent = "Local storage unavailable";
         }
       }
 
-      function loadTreeByCode(code, seedSampleIfNew = false) {
-        const cleanCode = (code || "TREE-VANCE").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "") || "TREE-VANCE";
+      function loadTreeByCode(code) {
+        const cleanCode = String(code || "MY-TREE").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "") || "MY-TREE";
         activeTreeCode = cleanCode;
         isViewingSharedSnapshot = false;
         sharedSnapshotBanner.classList.add("hidden");
         undoStack = [];
-        pinUnlockedThisSession = false;
 
-        let loaded = null;
         try {
-          const raw = localStorage.getItem(getStorageKey(activeTreeCode));
-          if (raw) loaded = JSON.parse(raw);
+          const raw = localStorage.getItem(STORAGE_PREFIX + activeTreeCode);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            treeTitle = parsed.treeTitle || "Family Tree Studio";
+            treePin = typeof parsed.treePin === "string" ? parsed.treePin : "";
+            const loadedMembers = normalizeMembers(Array.isArray(parsed.members) ? parsed.members : []);
+            // If this slot still holds the untouched old Vance sample, start fresh & blank instead
+            if (activeTreeCode === "TREE-VANCE" && isOldDefaultSample(loadedMembers)) {
+              activeTreeCode = "MY-TREE";
+              treeTitle = "Family Tree Studio";
+              treePin = "";
+              members = [];
+              saveTreeData("Ready");
+            } else {
+              members = loadedMembers;
+            }
+          } else {
+            treeTitle = activeTreeCode === "MY-TREE" ? "Family Tree Studio" : `Family Tree (${activeTreeCode})`;
+            treePin = "";
+            members = [];
+            saveTreeData("Ready");
+          }
         } catch (err) {
-          loaded = null;
-        }
-
-        if (loaded && Array.isArray(loaded.members)) {
-          treeTitle = loaded.title || "Family Tree Studio";
-          treePin = typeof loaded.pin === "string" ? loaded.pin : "";
-          members = normalizeMembers(loaded.members);
-        } else {
-          treeTitle = activeTreeCode === "TREE-VANCE" ? "Family Tree Studio" : `Tree ${activeTreeCode}`;
+          treeTitle = "Family Tree Studio";
           treePin = "";
-          members = seedSampleIfNew ? normalizeMembers(cloneMembers(SAMPLE_MEMBERS)) : [];
-          saveTreeData("Initialized");
+          members = [];
         }
 
-        isViewOnlyMode = Boolean(treePin);
-        treeCodeDisplay.textContent = activeTreeCode;
-        treeTitleHeading.textContent = treeTitle;
+        // If a PIN is set on this tree, start locked in View-Only mode
+        isPinUnlocked = !treePin;
+        isViewOnly = Boolean(treePin);
+
+        try {
+          localStorage.setItem(LAST_CODE_KEY, activeTreeCode);
+        } catch (err) {
+          // Ignore storage error
+        }
+
         updateAccessUI();
         resetForm();
-        renderTree();
-        requestAnimationFrame(() => fitTreeToViewport());
+        renderTree({ autoFit: true });
       }
 
-      // Base64URL Unicode-safe encoding for Shareable Snapshot URLs (#data=...)
-      function encodeSnapshot(obj) {
+      // UTF-8 safe base64 encoding for shareable URL snapshots
+      function encodeSnapshotPayload(obj) {
         const json = JSON.stringify(obj);
         const bytes = new TextEncoder().encode(json);
         let binary = "";
-        for (let i = 0; i < bytes.length; i++) {
-          binary += String.fromCharCode(bytes[i]);
-        }
+        for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
         return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
       }
 
-      function decodeSnapshot(str) {
-        const padded = str.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((str.length + 3) % 4);
-        const binary = atob(padded);
+      function decodeSnapshotPayload(str) {
+        let base64 = str.replace(/-/g, "+").replace(/_/g, "/");
+        while (base64.length % 4) base64 += "=";
+        const binary = atob(base64);
         const bytes = new Uint8Array(binary.length);
-        for (let i = 0; i < binary.length; i++) {
-          bytes[i] = binary.charCodeAt(i);
-        }
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
         const json = new TextDecoder().decode(bytes);
         return JSON.parse(json);
       }
 
       function loadSharedSnapshotFromHash() {
         const hash = window.location.hash || "";
-        if (!hash.startsWith("#data=")) return false;
+        if (!hash.startsWith("#tree=")) return false;
         try {
           const encoded = hash.slice(6);
-          const data = decodeSnapshot(encoded);
+          const data = decodeSnapshotPayload(encoded);
           if (!data || !Array.isArray(data.members)) return false;
-
           isViewingSharedSnapshot = true;
           treeTitle = data.title || "Shared Family Tree";
-          activeTreeCode = data.code || "SHARED-TREE";
-          treePin = "";
-          isViewOnlyMode = true;
           members = normalizeMembers(data.members);
+          treePin = "";
+          isPinUnlocked = false;
+          isViewOnly = true;
           undoStack = [];
-
-          treeCodeDisplay.textContent = activeTreeCode;
-          treeTitleHeading.textContent = treeTitle;
           sharedSnapshotBanner.classList.remove("hidden");
           updateAccessUI();
           resetForm();
-          renderTree();
-          requestAnimationFrame(() => fitTreeToViewport());
+          renderTree({ autoFit: true });
           showToast("Loaded shared family tree snapshot");
           return true;
         } catch (err) {
-          showToast("Shared link data could not be read", true);
           return false;
         }
       }
 
       // =========================================================================
-      // 6. Access Control (View-Only Mode & Edit PIN)
+      // 6. Access Control (PIN Lock & Edit/View-Only Mode)
       // =========================================================================
       function canEditTree() {
         if (isViewingSharedSnapshot) return false;
-        if (isViewOnlyMode) return false;
-        if (treePin && !pinUnlockedThisSession) return false;
-        return true;
+        if (treePin && !isPinUnlocked) return false;
+        return !isViewOnly;
       }
 
       function updateAccessUI() {
-        const editable = canEditTree();
+        headerTreeTitle.textContent = treeTitle;
+        activeCodeDisplay.textContent = isViewingSharedSnapshot ? "SHARED" : activeTreeCode;
 
-        if (treePin) {
-          if (pinUnlockedThisSession) {
-            pinStatusIcon.textContent = "🔓";
-            pinStatusText.textContent = "Unlocked (PIN Active)";
-            pinStatusBtn.className = "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-xs font-semibold text-indigo-800 transition cursor-pointer";
-          } else {
-            pinStatusIcon.textContent = "🔒";
-            pinStatusText.textContent = "Locked (PIN)";
-            pinStatusBtn.className = "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-xs font-semibold text-amber-800 transition cursor-pointer";
-          }
-        } else {
+        // PIN button state
+        if (isViewingSharedSnapshot) {
+          pinStatusIcon.textContent = "👁️";
+          pinStatusText.textContent = "Snapshot";
+          pinStatusBtn.className = "px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 cursor-not-allowed bg-indigo-50 text-indigo-700 border-indigo-200";
+        } else if (!treePin) {
           pinStatusIcon.textContent = "🔓";
-          pinStatusText.textContent = "No PIN Set";
-          pinStatusBtn.className = "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition cursor-pointer";
+          pinStatusText.textContent = "No PIN";
+          pinStatusBtn.className = "px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 cursor-pointer bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200";
+        } else if (isPinUnlocked) {
+          pinStatusIcon.textContent = "🔑";
+          pinStatusText.textContent = "PIN Active";
+          pinStatusBtn.className = "px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 cursor-pointer bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100";
+        } else {
+          pinStatusIcon.textContent = "🔒";
+          pinStatusText.textContent = "Locked";
+          pinStatusBtn.className = "px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 cursor-pointer bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100";
         }
 
+        // Mode toggle state
+        const editable = canEditTree();
         if (editable) {
-          modeDot.className = "w-2 h-2 rounded-full bg-emerald-500";
-          modeToggleText.textContent = "Edit Mode";
-          modeToggleBtn.className = "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-xs font-semibold text-emerald-800 transition cursor-pointer";
+          modeToggleBtn.textContent = "Edit Mode";
+          modeToggleBtn.className = "px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100";
           viewOnlyBanner.classList.add("hidden");
         } else {
-          modeDot.className = "w-2 h-2 rounded-full bg-slate-400";
-          modeToggleText.textContent = "View Only";
-          modeToggleBtn.className = "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition cursor-pointer";
+          modeToggleBtn.textContent = "View Only";
+          modeToggleBtn.className = "px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100";
           viewOnlyBanner.classList.remove("hidden");
         }
 
+        // Enable / disable form controls
         const controls = form.querySelectorAll("input, select, textarea, button");
         controls.forEach((el) => {
           el.disabled = !editable;
@@ -1018,103 +915,47 @@
 
       function openPinModal() {
         if (isViewingSharedSnapshot) {
-          showToast("Save an editable copy first to edit or set a PIN", true);
+          showToast("Save an editable copy first to manage PIN settings");
           return;
         }
-        pinErrorMsg.classList.add("hidden");
+        pinErrorText.classList.add("hidden");
         pinInput.value = "";
 
-        if (treePin && !pinUnlockedThisSession) {
-          pinModalTitle.textContent = "Enter Edit PIN to Unlock";
-          pinModalDesc.textContent = "This tree is PIN-protected. Enter the Edit PIN to enable editing for this session.";
-          pinSubmitBtn.textContent = "Unlock Editing";
+        if (treePin && !isPinUnlocked) {
+          pinModalTitle.textContent = "Unlock Tree with PIN";
+          pinModalDesc.textContent = "Enter the Edit PIN for this tree to enable editing.";
+          pinSubmitBtn.textContent = "Unlock";
           removePinBtn.classList.add("hidden");
-        } else if (treePin && pinUnlockedThisSession) {
+        } else if (treePin && isPinUnlocked) {
           pinModalTitle.textContent = "Change or Remove Edit PIN";
-          pinModalDesc.textContent = "Enter a new 4–8 character PIN to replace the current one, or remove PIN protection.";
+          pinModalDesc.textContent = "Enter a new 4–8 character PIN below, or remove PIN protection.";
           pinSubmitBtn.textContent = "Update PIN";
           removePinBtn.classList.remove("hidden");
         } else {
           pinModalTitle.textContent = "Set Edit PIN";
-          pinModalDesc.textContent = "Set a 4–8 character Edit PIN so this tree opens in View-Only mode until unlocked.";
-          pinSubmitBtn.textContent = "Save PIN";
+          pinModalDesc.textContent = "Protect this tree with a 4–8 character PIN so it opens in View-Only mode until unlocked.";
+          pinSubmitBtn.textContent = "Set PIN";
           removePinBtn.classList.add("hidden");
         }
 
-        openModal(pinModal);
-        setTimeout(() => pinInput.focus(), 50);
+        pinModal.classList.remove("hidden");
+        setTimeout(() => pinInput.focus(), 30);
       }
 
       // =========================================================================
-      // 7. Genealogy Graph Helpers (Generations, Cycle Prevention & Couple Options)
+      // 7. Graph Helpers (Ancestors, Descendants, Generations, Dropdowns)
       // =========================================================================
-      function computeGenerations(memberList) {
-        const byId = new Map(memberList.map((m) => [m.id, m]));
-        const adj = new Map();
-        for (const m of memberList) {
-          adj.set(m.id, []);
-        }
-
-        for (const m of memberList) {
-          if (m.parentId && byId.has(m.parentId) && m.parentId !== m.id) {
-            adj.get(m.parentId).push({ id: m.id, delta: 1 });
-            adj.get(m.id).push({ id: m.parentId, delta: -1 });
-          }
-          if (m.spouseId && byId.has(m.spouseId) && m.spouseId !== m.id) {
-            adj.get(m.id).push({ id: m.spouseId, delta: 0 });
-            adj.get(m.spouseId).push({ id: m.id, delta: 0 });
-          }
-        }
-
-        const gens = new Map();
-        const visited = new Set();
-
-        for (const m of memberList) {
-          if (visited.has(m.id)) continue;
-          const comp = [];
-          const queue = [m.id];
-          visited.add(m.id);
-          gens.set(m.id, 0);
-
-          while (queue.length) {
-            const curr = queue.shift();
-            comp.push(curr);
-            const currGen = gens.get(curr);
-            for (const edge of adj.get(curr) || []) {
-              if (!visited.has(edge.id)) {
-                visited.add(edge.id);
-                gens.set(edge.id, currGen + edge.delta);
-                queue.push(edge.id);
-              }
-            }
-          }
-
-          let minGen = Infinity;
-          for (const id of comp) {
-            minGen = Math.min(minGen, gens.get(id));
-          }
-          for (const id of comp) {
-            gens.set(id, gens.get(id) - minGen);
-          }
-        }
-
-        return gens;
-      }
-
       function getDescendantIds(rootId) {
         const descendants = new Set();
         const stack = [rootId];
         const byId = new Map(members.map((m) => [m.id, m]));
-
         while (stack.length) {
-          const current = stack.pop();
-          const currMember = byId.get(current);
-          const parentIdsToCheck = new Set([current]);
-          if (currMember && currMember.spouseId) {
-            parentIdsToCheck.add(currMember.spouseId);
-          }
+          const curr = stack.pop();
+          const mObj = byId.get(curr);
+          const parentIds = new Set([curr]);
+          if (mObj && mObj.spouseId) parentIds.add(mObj.spouseId);
           for (const m of members) {
-            if (parentIdsToCheck.has(m.parentId) && !descendants.has(m.id)) {
+            if (parentIds.has(m.parentId) && !descendants.has(m.id)) {
               descendants.add(m.id);
               stack.push(m.id);
             }
@@ -1126,71 +967,142 @@
       function getAncestorIds(memberId) {
         const ancestors = new Set();
         const byId = new Map(members.map((m) => [m.id, m]));
-        const stack = [memberId];
-
-        while (stack.length) {
-          const curr = stack.pop();
+        const queue = [memberId];
+        while (queue.length) {
+          const curr = queue.shift();
           const m = byId.get(curr);
           if (!m || !m.parentId) continue;
-          const p = byId.get(m.parentId);
-          if (p && !ancestors.has(p.id)) {
-            ancestors.add(p.id);
-            stack.push(p.id);
-            if (p.spouseId && byId.has(p.spouseId) && !ancestors.has(p.spouseId)) {
+          if (!ancestors.has(m.parentId)) {
+            ancestors.add(m.parentId);
+            queue.push(m.parentId);
+            const p = byId.get(m.parentId);
+            if (p && p.spouseId && !ancestors.has(p.spouseId)) {
               ancestors.add(p.spouseId);
-              stack.push(p.spouseId);
+              queue.push(p.spouseId);
             }
           }
         }
         return ancestors;
       }
 
+      // Compute normalized generation index (0 = topmost generation) for every member
+      function computeGenerations() {
+        const gen = new Map();
+        const byId = new Map(members.map((m) => [m.id, m]));
+        members.forEach((m) => gen.set(m.id, 0));
+
+        // Relax constraints across parent-child (+1) and spouse (equal) edges
+        const maxIters = Math.max(12, members.length * 3);
+        for (let iter = 0; iter < maxIters; iter++) {
+          let changed = false;
+          for (const m of members) {
+            if (m.parentId && byId.has(m.parentId)) {
+              const pGen = gen.get(m.parentId);
+              const target = pGen + 1;
+              if (gen.get(m.id) < target) {
+                gen.set(m.id, target);
+                changed = true;
+              }
+            }
+            if (m.spouseId && byId.has(m.spouseId)) {
+              const g1 = gen.get(m.id);
+              const g2 = gen.get(m.spouseId);
+              if (g1 !== g2) {
+                const maxG = Math.max(g1, g2);
+                gen.set(m.id, maxG);
+                gen.set(m.spouseId, maxG);
+                changed = true;
+              }
+            }
+          }
+          if (!changed) break;
+        }
+
+        // Pull up parent-only in-law ancestors so they sit exactly 1 generation above their child
+        for (let iter = 0; iter < maxIters; iter++) {
+          let changed = false;
+          for (const m of members) {
+            if (m.parentId && byId.has(m.parentId)) {
+              const childG = gen.get(m.id);
+              const parentG = gen.get(m.parentId);
+              if (parentG < childG - 1) {
+                const parentObj = byId.get(m.parentId);
+                if (!parentObj.parentId) {
+                  gen.set(m.parentId, childG - 1);
+                  if (parentObj.spouseId && byId.has(parentObj.spouseId)) {
+                    gen.set(parentObj.spouseId, childG - 1);
+                  }
+                  changed = true;
+                }
+              }
+            }
+          }
+          if (!changed) break;
+        }
+
+        let minG = Infinity;
+        for (const v of gen.values()) {
+          if (v < minG) minG = v;
+        }
+        if (Number.isFinite(minG) && minG !== 0) {
+          for (const [k, v] of gen.entries()) gen.set(k, v - minG);
+        }
+        return gen;
+      }
+
+      // Canonical couple option value so clicking "+ Child" on either spouse selects the couple cleanly
       function getCanonicalParentOptionId(memberId) {
-        return canonicalParentOptionMap.get(memberId) || memberId || "";
+        const byId = new Map(members.map((m) => [m.id, m]));
+        const m = byId.get(memberId);
+        if (!m) return "";
+        if (m.spouseId && byId.has(m.spouseId)) {
+          const idx1 = members.findIndex((x) => x.id === m.id);
+          const idx2 = members.findIndex((x) => x.id === m.spouseId);
+          return idx1 <= idx2 ? m.id : m.spouseId;
+        }
+        return m.id;
       }
 
       function populateParentAndSpouseOptions(editingId = "") {
         const byId = new Map(members.map((m) => [m.id, m]));
         const editingMember = editingId ? byId.get(editingId) : null;
-        const targetChildId = childForParentIdInput ? childForParentIdInput.value : "";
 
         const descendants = editingId ? getDescendantIds(editingId) : new Set();
         const ancestors = editingId ? getAncestorIds(editingId) : new Set();
 
-        const blockedParents = editingId ? new Set([editingId, ...descendants]) : new Set();
-        if (editingMember && editingMember.spouseId) {
-          blockedParents.add(editingMember.spouseId);
-        }
-        const blockedSpouses = editingId ? new Set([editingId, ...ancestors, ...descendants]) : new Set();
-
-        if (targetChildId) {
-          const childDescs = getDescendantIds(targetChildId);
-          blockedParents.add(targetChildId);
-          blockedSpouses.add(targetChildId);
-          for (const dId of childDescs) {
-            blockedParents.add(dId);
-            blockedSpouses.add(dId);
+        const blockedParents = new Set();
+        if (editingId) {
+          blockedParents.add(editingId);
+          descendants.forEach((id) => blockedParents.add(id));
+          if (editingMember && editingMember.spouseId) {
+            blockedParents.add(editingMember.spouseId);
           }
         }
 
-        const currentParentVal = parentSelect.value;
-        const currentSpouseVal = spouseSelect.value;
+        const blockedSpouses = new Set();
+        if (editingId) {
+          blockedSpouses.add(editingId);
+          descendants.forEach((id) => blockedSpouses.add(id));
+          ancestors.forEach((id) => blockedSpouses.add(id));
+        }
+
+        const prevParent = parentSelect.value;
+        const prevSpouse = spouseSelect.value;
 
         parentSelect.innerHTML = `<option value="">None (Root / Top Generation)</option>`;
         spouseSelect.innerHTML = `<option value="">Single / No Linked Spouse</option>`;
-        canonicalParentOptionMap = new Map();
 
         const seenCouples = new Set();
-
         for (const m of members) {
           // Spouse dropdown
           if (!blockedSpouses.has(m.id)) {
             const sOpt = document.createElement("option");
             sOpt.value = m.id;
-            const existingPartner = m.spouseId ? byId.get(m.spouseId) : null;
-            sOpt.textContent = existingPartner && existingPartner.id !== editingId
-              ? `${m.name} (linked to ${existingPartner.name})`
-              : m.name;
+            const currPartner = m.spouseId ? byId.get(m.spouseId) : null;
+            sOpt.textContent =
+              currPartner && currPartner.id !== editingId
+                ? `${m.name} (linked to ${currPartner.name})`
+                : m.name;
             spouseSelect.appendChild(sOpt);
           }
 
@@ -1201,16 +1113,11 @@
             const pairKey = [m.id, partner.id].sort().join("::");
             if (seenCouples.has(pairKey)) continue;
             seenCouples.add(pairKey);
-
-            canonicalParentOptionMap.set(m.id, m.id);
-            canonicalParentOptionMap.set(partner.id, m.id);
-
             const opt = document.createElement("option");
             opt.value = m.id;
             opt.textContent = `${m.name} ♥ ${partner.name}`;
             parentSelect.appendChild(opt);
           } else {
-            canonicalParentOptionMap.set(m.id, m.id);
             const opt = document.createElement("option");
             opt.value = m.id;
             opt.textContent = m.name;
@@ -1218,20 +1125,19 @@
           }
         }
 
-        const mappedCurrentParent = getCanonicalParentOptionId(currentParentVal);
-        if (!blockedParents.has(mappedCurrentParent)) {
-          parentSelect.value = mappedCurrentParent;
+        if (prevParent && !blockedParents.has(prevParent)) {
+          parentSelect.value = getCanonicalParentOptionId(prevParent);
         }
-        if (!blockedSpouses.has(currentSpouseVal)) {
-          spouseSelect.value = currentSpouseVal;
+        if (prevSpouse && !blockedSpouses.has(prevSpouse)) {
+          spouseSelect.value = prevSpouse;
         }
       }
 
       // =========================================================================
-      // 8. Tree Rendering & Pixel-Accurate SVG Connector Engine
+      // 8. Tree Rendering (Symmetrical Couples + Dual-Lineage Cards)
       // =========================================================================
       function matchesSearch(member) {
-        if (!searchQuery) return true;
+        if (!searchQuery) return false;
         const q = searchQuery.toLowerCase();
         return (
           (member.name && member.name.toLowerCase().includes(q)) ||
@@ -1241,63 +1147,24 @@
         );
       }
 
-      function updateSearchMatches() {
-        if (!searchQuery) {
-          searchMatchIds = [];
-          activeSearchIndex = 0;
-          searchMeta.classList.add("hidden");
-          nextMatchBtn.classList.add("hidden");
-          return;
-        }
-        searchMatchIds = members.filter((m) => matchesSearch(m)).map((m) => m.id);
-        if (activeSearchIndex >= searchMatchIds.length) activeSearchIndex = 0;
-
-        searchMeta.classList.remove("hidden");
-        if (searchMatchIds.length === 0) {
-          searchMeta.textContent = "No matches";
-          nextMatchBtn.classList.add("hidden");
-        } else {
-          searchMeta.textContent = `${activeSearchIndex + 1} / ${searchMatchIds.length}`;
-          nextMatchBtn.classList.toggle("hidden", searchMatchIds.length <= 1);
-        }
-      }
-
-      function focusCardOnCanvas(memberId) {
-        const card = treeContainer.querySelector(`.member-card[data-member-id="${CSS.escape(memberId)}"]`);
-        if (!card) return;
-        const vpRect = canvasViewport.getBoundingClientRect();
-        const cardRect = card.getBoundingClientRect();
-        const cardCenterX = (cardRect.left + cardRect.right) / 2;
-        const cardCenterY = (cardRect.top + cardRect.bottom) / 2;
-        const vpCenterX = vpRect.left + vpRect.width / 2;
-        const vpCenterY = vpRect.top + vpRect.height / 2;
-
-        panX += vpCenterX - cardCenterX;
-        panY += vpCenterY - cardCenterY;
-        applyTransform();
-      }
-
-      function buildSinglePersonCard(member, partner = null, isBloodlineTarget = false) {
+      function buildSinglePersonCard(member, partner = null) {
         const accent = member.color || "#4f46e5";
         const hasSearch = Boolean(searchQuery);
         const isMatch = hasSearch && matchesSearch(member);
-        const isActiveMatch = isMatch && searchMatchIds[activeSearchIndex] === member.id;
+        const isActiveMatch = isMatch && searchMatchIds[searchMatchIndex] === member.id;
         const editable = canEditTree();
+        const byId = new Map(members.map((m) => [m.id, m]));
+        const hasParent = Boolean(member.parentId && byId.has(member.parentId));
 
         const card = document.createElement("div");
         card.dataset.memberId = member.id;
-        card.dataset.gen = String(memberGenerations.get(member.id) ?? 0);
-        if (isBloodlineTarget) {
-          card.dataset.bloodlineCard = "true";
-        }
-
         card.className = `member-card bg-white rounded-2xl border ${
           isActiveMatch
-            ? "ring-4 ring-amber-400 border-amber-500 shadow-xl"
+            ? "ring-4 ring-amber-400 border-amber-500 shadow-lg"
             : isMatch
-              ? "ring-2 ring-amber-400 border-amber-400 shadow-lg"
-              : "border-slate-200 shadow-sm"
-        } ${hasSearch && !isMatch ? "search-dimmed" : ""} w-56 text-left overflow-hidden flex flex-col justify-between`;
+            ? "ring-2 ring-amber-400 border-amber-400 shadow-md"
+            : "border-slate-200 shadow-sm"
+        } ${hasSearch && !isMatch ? "dimmed" : ""} w-56 text-left overflow-hidden flex flex-col justify-between`;
         card.style.borderTopWidth = "4px";
         card.style.borderTopColor = accent;
 
@@ -1332,6 +1199,7 @@
 
         card.appendChild(body);
 
+        // Card Action Footer (only shown in Edit Mode)
         if (editable) {
           const actions = document.createElement("div");
           actions.className = "px-2.5 py-2 bg-slate-50 border-t border-slate-100 flex flex-wrap items-center justify-between gap-1";
@@ -1343,15 +1211,13 @@
           addChildBtn.type = "button";
           addChildBtn.className = "px-2 py-1 text-[11px] font-semibold rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 transition cursor-pointer";
           addChildBtn.textContent = "+ Child";
-          addChildBtn.title = "Add a child to this person/couple";
+          addChildBtn.title = "Add a child to this person or couple";
           addChildBtn.addEventListener("click", (e) => {
             e.stopPropagation();
             resetForm();
             parentSelect.value = getCanonicalParentOptionId(member.id);
             nameInput.focus();
-            if (window.innerWidth < 1024) {
-              editorSidebar.scrollIntoView({ behavior: "smooth" });
-            }
+            if (window.innerWidth < 1024) editorSidebar.scrollIntoView({ behavior: "smooth" });
           });
           leftBtns.appendChild(addChildBtn);
 
@@ -1368,14 +1234,13 @@
               colorInput.value = "#e11d48";
               colorHex.textContent = "#e11d48";
               nameInput.focus();
-              if (window.innerWidth < 1024) {
-                editorSidebar.scrollIntoView({ behavior: "smooth" });
-              }
+              if (window.innerWidth < 1024) editorSidebar.scrollIntoView({ behavior: "smooth" });
             });
             leftBtns.appendChild(addSpouseBtn);
           }
 
-          if (!member.parentId) {
+          // Allow adding a parent to ANY member who doesn't have one yet (including married-in spouses!)
+          if (!hasParent) {
             const addParentBtn = document.createElement("button");
             addParentBtn.type = "button";
             addParentBtn.className = "px-2 py-1 text-[11px] font-semibold rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 transition cursor-pointer";
@@ -1417,7 +1282,8 @@
         return card;
       }
 
-      function createNodeElement(primaryMember, partnerMember = null, renderedIds = new Set()) {
+      function createNodeElement(primaryMember, partnerMember = null, renderedIds = new Set(), options = {}) {
+        const { spouseOnLeft = false, depth = 0 } = options;
         renderedIds.add(primaryMember.id);
         if (partnerMember) renderedIds.add(partnerMember.id);
 
@@ -1427,11 +1293,10 @@
         if (partnerMember) {
           const coupleWrapper = document.createElement("div");
           coupleWrapper.className = "couple-wrapper";
-          coupleWrapper.dataset.primaryId = primaryMember.id;
-          coupleWrapper.dataset.partnerId = partnerMember.id;
+          coupleWrapper.dataset.coupleKey = [primaryMember.id, partnerMember.id].sort().join("::");
 
-          const leftCard = buildSinglePersonCard(primaryMember, partnerMember, true);
-          const rightCard = buildSinglePersonCard(partnerMember, primaryMember, false);
+          const bloodlineCard = buildSinglePersonCard(primaryMember, partnerMember);
+          const spouseCard = buildSinglePersonCard(partnerMember, primaryMember);
 
           const bridge = document.createElement("div");
           bridge.className = "marriage-bridge";
@@ -1443,6 +1308,7 @@
 
           const heartBadge = document.createElement("div");
           heartBadge.className = "marriage-heart w-8 h-8 rounded-full bg-rose-500 text-white shadow-md border-2 border-white flex items-center justify-center";
+          heartBadge.dataset.heartCoupleKey = coupleWrapper.dataset.coupleKey;
           heartBadge.title = noteText ? `Married / Partnered (${noteText})` : "Married / Partnered";
           heartBadge.innerHTML = `<svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
 
@@ -1451,18 +1317,23 @@
 
           if (noteText) {
             const labelPill = document.createElement("span");
-            labelPill.className = "marriage-note-pill px-2 py-0.5 text-[10px] font-bold rounded-full bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap shadow-2xs";
+            labelPill.className = "marriage-note-pill px-2 py-0.5 text-[10px] font-bold rounded-full bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap shadow-xs";
             labelPill.textContent = noteText;
             bridge.appendChild(labelPill);
           }
 
-          coupleWrapper.append(leftCard, bridge, rightCard);
+          // Symmetrical placement: left-side siblings put spouse on outer left; right-side put spouse on outer right
+          if (spouseOnLeft) {
+            coupleWrapper.append(spouseCard, bridge, bloodlineCard);
+          } else {
+            coupleWrapper.append(bloodlineCard, bridge, spouseCard);
+          }
           nodeEl.appendChild(coupleWrapper);
         } else {
-          nodeEl.appendChild(buildSinglePersonCard(primaryMember, null, true));
+          nodeEl.appendChild(buildSinglePersonCard(primaryMember, null));
         }
 
-        // Collect all children belonging to either partner in this couple
+        // Gather children belonging to either partner in this couple
         const coupleParentIds = new Set([primaryMember.id]);
         if (partnerMember) coupleParentIds.add(partnerMember.id);
 
@@ -1471,43 +1342,180 @@
           const childrenRow = document.createElement("div");
           childrenRow.className = "tree-children";
           const byId = new Map(members.map((m) => [m.id, m]));
+          const totalChildren = children.length;
 
-          for (const child of children) {
-            if (renderedIds.has(child.id)) continue;
+          children.forEach((child, idx) => {
+            if (renderedIds.has(child.id)) return;
             const childSpouse = child.spouseId ? byId.get(child.spouseId) : null;
-            if (childSpouse && !renderedIds.has(childSpouse.id)) {
-              childrenRow.append(createNodeElement(child, childSpouse, renderedIds));
-            } else {
-              childrenRow.append(createNodeElement(child, null, renderedIds));
+
+            // Symmetrical spouse orientation for multi-child rows; keep single-child orientation consistent
+            let childSpouseOnLeft = false;
+            if (totalChildren > 1 && idx < Math.floor(totalChildren / 2)) {
+              childSpouseOnLeft = true;
             }
-          }
+
+            if (childSpouse && !renderedIds.has(childSpouse.id)) {
+              childrenRow.append(
+                createNodeElement(child, childSpouse, renderedIds, {
+                  spouseOnLeft: childSpouseOnLeft,
+                  depth: depth + 1
+                })
+              );
+            } else {
+              childrenRow.append(
+                createNodeElement(child, null, renderedIds, {
+                  spouseOnLeft: childSpouseOnLeft,
+                  depth: depth + 1
+                })
+              );
+            }
+          });
+
           nodeEl.appendChild(childrenRow);
         }
 
         return nodeEl;
       }
 
-      /**
-       * Aligns root trees horizontally (placing in-law parent trees near their married child)
-       * and vertically (aligning root generations so parents always sit in the generation above
-       * their children), then draws pixel-accurate SVG connectors for ALL parent-child links.
-       */
-      function alignTreeLayoutAndDraw(allowReorder = false) {
-        const treeEls = Array.from(treeContainer.querySelectorAll(":scope > .tree"));
-        if (treeEls.length === 0) {
-          connectorSvg.innerHTML = "";
+      // Count subtree size so the largest main family tree is chosen as the centered primary tree
+      function estimateSubtreeSize(rootMember, partnerMember) {
+        const visited = new Set([rootMember.id]);
+        const stack = [rootMember.id];
+        if (partnerMember) {
+          visited.add(partnerMember.id);
+          stack.push(partnerMember.id);
+        }
+        const byId = new Map(members.map((m) => [m.id, m]));
+
+        while (stack.length) {
+          const currId = stack.pop();
+          for (const m of members) {
+            if (m.parentId === currId && !visited.has(m.id)) {
+              visited.add(m.id);
+              stack.push(m.id);
+              if (m.spouseId && byId.has(m.spouseId) && !visited.has(m.spouseId)) {
+                visited.add(m.spouseId);
+                stack.push(m.spouseId);
+              }
+            }
+          }
+        }
+        return visited.size;
+      }
+
+      function renderTree(options = {}) {
+        const { autoFit = false } = options;
+        const prevStageWidth = treeStage.offsetWidth;
+        const prevCount = lastRenderedCount;
+        lastRenderedCount = members.length;
+
+        populateParentAndSpouseOptions(memberIdInput.value);
+        memberCountBadge.textContent = `${members.length} ${members.length === 1 ? "Member" : "Members"}`;
+        updateSearchMatches();
+
+        treeContainer.innerHTML = "";
+        connectorSvg.innerHTML = "";
+
+        const validIds = new Set(members.map((m) => m.id));
+        const byId = new Map(members.map((m) => [m.id, m]));
+        const hasParent = (m) => Boolean(m.parentId && validIds.has(m.parentId));
+        const generations = computeGenerations();
+
+        // Find all top-level roots (neither partner has a parent in the tree)
+        const roots = [];
+        const visitedRoots = new Set();
+        for (const m of members) {
+          if (visitedRoots.has(m.id)) continue;
+          const partner = m.spouseId ? byId.get(m.spouseId) : null;
+          if (!hasParent(m) && (!partner || !hasParent(partner))) {
+            visitedRoots.add(m.id);
+            if (partner) visitedRoots.add(partner.id);
+            roots.push({
+              primary: m,
+              partner,
+              size: estimateSubtreeSize(m, partner)
+            });
+          }
+        }
+
+        if (roots.length === 0) {
+          treeContainer.innerHTML = `
+            <div class="bg-white border border-slate-200 rounded-2xl p-8 text-center shadow-sm max-w-sm">
+              <div class="text-base font-bold text-slate-900 mb-1">Start Your Family Tree</div>
+              <p class="text-xs text-slate-500 leading-relaxed">Use the form on the left to add your first family member, then use <strong>+ Spouse</strong>, <strong>+ Child</strong>, or <strong>+ Parent</strong> on any card to grow your tree.</p>
+            </div>
+          `;
+          requestAnimationFrame(() => fitTreeToViewport());
           return;
         }
 
-        // 1. Horizontally place in-law root trees near the side of their married child
-        if (allowReorder && treeEls.length > 1) {
-          const primaryTree = treeEls.find((el) => el.dataset.primaryTree === "true") || treeEls[0];
-          const primaryRect = primaryTree.getBoundingClientRect();
-          const primaryCenterX = (primaryRect.left + primaryRect.right) / 2;
+        // Put the largest branch first so it anchors the center of the canvas
+        roots.sort((a, b) => b.size - a.size);
 
-          const cardElById = new Map();
-          treeContainer.querySelectorAll(".member-card[data-member-id]").forEach((card) => {
-            cardElById.set(card.dataset.memberId, card);
+        const renderedIds = new Set();
+        roots.forEach((rootPair, idx) => {
+          if (renderedIds.has(rootPair.primary.id)) return;
+          const treeDiv = document.createElement("div");
+          treeDiv.className = "tree";
+          treeDiv.dataset.rootGen = String(generations.get(rootPair.primary.id) ?? 0);
+          if (idx === 0) treeDiv.dataset.primaryTree = "true";
+          treeDiv.append(
+            createNodeElement(rootPair.primary, rootPair.partner, renderedIds, {
+              spouseOnLeft: false,
+              depth: 0
+            })
+          );
+          treeContainer.appendChild(treeDiv);
+        });
+
+        // Fallback for any disconnected cycle edge case
+        for (const m of members) {
+          if (renderedIds.has(m.id)) continue;
+          const partner = m.spouseId && !renderedIds.has(m.spouseId) ? byId.get(m.spouseId) : null;
+          const treeDiv = document.createElement("div");
+          treeDiv.className = "tree";
+          treeDiv.dataset.rootGen = String(generations.get(m.id) ?? 0);
+          treeDiv.append(createNodeElement(m, partner, renderedIds, { spouseOnLeft: false, depth: 0 }));
+          treeContainer.appendChild(treeDiv);
+        }
+
+        // Align generations, draw SVG lines, and keep the tree centered so adding/deleting never drifts left or right
+        const shouldAutoFit = autoFit || prevCount === 0;
+        requestAnimationFrame(() => {
+          alignTreesAndDrawConnectors();
+          if (shouldAutoFit) {
+            fitTreeToViewport();
+          } else if (prevStageWidth > 0) {
+            const newStageWidth = treeStage.offsetWidth;
+            const deltaW = newStageWidth - prevStageWidth;
+            if (Math.abs(deltaW) > 0.5) {
+              panX -= (deltaW * zoom) / 2;
+              applyTransform();
+            }
+          }
+        });
+      }
+
+      // =========================================================================
+      // 9. Generation Alignment & Pixel-Accurate SVG Connector Engine
+      // =========================================================================
+      function alignTreesAndDrawConnectors() {
+        const treeEls = Array.from(treeContainer.querySelectorAll(":scope > .tree"));
+        if (treeEls.length === 0) return;
+
+        const primaryTree = treeEls.find((el) => el.dataset.primaryTree === "true") || treeEls[0];
+        const stageRect = treeStage.getBoundingClientRect();
+        const scale = zoom || 1;
+
+        // 1. Place in-law parent trees on the side of the spouse they connect to; keep unlinked roots stable
+        if (treeEls.length > 1) {
+          const primaryRect = primaryTree.getBoundingClientRect();
+          const primaryCenterX = (primaryRect.left + primaryRect.width / 2 - stageRect.left) / scale;
+
+          const cardCenterXById = new Map();
+          treeContainer.querySelectorAll("[data-member-id]").forEach((card) => {
+            const r = card.getBoundingClientRect();
+            cardCenterXById.set(card.dataset.memberId, (r.left + r.width / 2 - stageRect.left) / scale);
           });
 
           const leftTrees = [];
@@ -1515,470 +1523,235 @@
 
           for (const tEl of treeEls) {
             if (tEl === primaryTree) continue;
-
-            const localIds = new Set();
-            tEl.querySelectorAll(".member-card[data-member-id]").forEach((c) => {
-              localIds.add(c.dataset.memberId);
-            });
-
-            const externalChildXs = [];
+            const idsInThisTree = new Set(
+              Array.from(tEl.querySelectorAll("[data-member-id]")).map((c) => c.dataset.memberId)
+            );
+            const targetXs = [];
             for (const m of members) {
-              if (m.parentId && localIds.has(m.parentId) && !localIds.has(m.id)) {
-                const targetCard = cardElById.get(m.id);
-                if (targetCard) {
-                  const r = targetCard.getBoundingClientRect();
-                  externalChildXs.push((r.left + r.right) / 2);
-                }
+              if (m.parentId && idsInThisTree.has(m.parentId) && !idsInThisTree.has(m.id)) {
+                const tx = cardCenterXById.get(m.id);
+                if (typeof tx === "number") targetXs.push(tx);
               }
             }
-
-            if (externalChildXs.length > 0) {
-              const avgX = externalChildXs.reduce((sum, x) => sum + x, 0) / externalChildXs.length;
-              if (avgX < primaryCenterX) {
-                leftTrees.push(tEl);
-              } else {
-                rightTrees.push(tEl);
-              }
+            if (targetXs.length > 0) {
+              const avgX = targetXs.reduce((a, b) => a + b, 0) / targetXs.length;
+              if (avgX < primaryCenterX) leftTrees.push(tEl);
+              else rightTrees.push(tEl);
             } else {
               rightTrees.push(tEl);
             }
           }
 
           const desiredOrder = [...leftTrees, primaryTree, ...rightTrees];
-          const orderChanged = desiredOrder.some((el, idx) => el !== treeEls[idx]);
-          if (orderChanged) {
+          const needsReorder = desiredOrder.some((el, i) => treeContainer.children[i] !== el);
+          if (needsReorder) {
             desiredOrder.forEach((el) => treeContainer.appendChild(el));
           }
         }
 
-        // 2. Vertically align root trees whose top generation > 0 (e.g., Priya Patel's parents at Gen 1)
-        const orderedTrees = Array.from(treeContainer.querySelectorAll(":scope > .tree"));
-        orderedTrees.forEach((el) => {
-          el.style.marginTop = "0px";
-        });
+        // 2. Align vertical starting row of in-law trees to match their exact generation in the primary tree
+        const generations = computeGenerations();
+        const freshStageRect = treeStage.getBoundingClientRect();
+        const genTopY = new Map();
 
-        const scale = zoomLevel || 1;
-        const containerRect = treeContainer.getBoundingClientRect();
-        const genBaselineY = new Map();
-
-        orderedTrees.forEach((tEl) => {
-          const rootGen = Number(tEl.dataset.rootGen || "0");
-          if (rootGen !== 0) return;
-          tEl.querySelectorAll(".member-card[data-gen]").forEach((card) => {
-            const g = Number(card.dataset.gen || "0");
-            const localTop = (card.getBoundingClientRect().top - containerRect.top) / scale;
-            if (!genBaselineY.has(g) || localTop < genBaselineY.get(g)) {
-              genBaselineY.set(g, localTop);
-            }
-          });
-        });
-
-        let genStep = 240;
-        const sortedGens = Array.from(genBaselineY.keys()).sort((a, b) => a - b);
-        if (sortedGens.length >= 2) {
-          const diffs = [];
-          for (let i = 1; i < sortedGens.length; i++) {
-            const dg = sortedGens[i] - sortedGens[i - 1];
-            if (dg > 0) {
-              diffs.push((genBaselineY.get(sortedGens[i]) - genBaselineY.get(sortedGens[i - 1])) / dg);
-            }
+        primaryTree.querySelectorAll("[data-member-id]").forEach((card) => {
+          const g = generations.get(card.dataset.memberId) ?? 0;
+          const topY = (card.getBoundingClientRect().top - freshStageRect.top) / scale;
+          if (!genTopY.has(g) || topY < genTopY.get(g)) {
+            genTopY.set(g, topY);
           }
-          if (diffs.length > 0) {
-            genStep = diffs.reduce((a, b) => a + b, 0) / diffs.length;
-          }
-        }
-
-        orderedTrees.forEach((tEl) => {
-          const rootGen = Number(tEl.dataset.rootGen || "0");
-          if (rootGen <= 0) return;
-          const targetY = genBaselineY.has(rootGen) ? genBaselineY.get(rootGen) : rootGen * genStep;
-          tEl.style.marginTop = `${Math.max(0, Math.round(targetY))}px`;
         });
 
-        // 3. Draw all SVG parent-to-child connectors
-        drawConnectors();
+        const baseTopY = genTopY.get(0) ?? 64;
+        treeEls.forEach((tEl) => {
+          if (tEl === primaryTree) {
+            tEl.style.marginTop = "0px";
+            return;
+          }
+          const rGen = Number(tEl.dataset.rootGen || 0);
+          if (rGen > 0 && genTopY.has(rGen)) {
+            const offset = Math.max(0, genTopY.get(rGen) - baseTopY);
+            tEl.style.marginTop = `${Math.round(offset)}px`;
+          } else {
+            tEl.style.marginTop = "0px";
+          }
+        });
+
+        // 3. Measure final card & heart positions and render SVG connector paths
+        drawSvgConnectors();
       }
 
-      /**
-       * Pixel-accurate SVG connector engine.
-       * Connects EVERY parent (from the marriage heart badge for couples, or card bottom center for singles)
-       * directly to the exact top center of EVERY child's card—including direct descendants
-       * AND cross-branch married spouses (e.g., Hannah Lin, Mateo Ruiz, Priya Patel).
-       */
-      function drawConnectors() {
+      function drawSvgConnectors() {
         connectorSvg.innerHTML = "";
-
-        const width = treeStage.offsetWidth;
-        const height = treeStage.offsetHeight;
-        connectorSvg.setAttribute("width", String(width));
-        connectorSvg.setAttribute("height", String(height));
-        connectorSvg.setAttribute("viewBox", `0 0 ${width} ${height}`);
-
+        const scale = zoom || 1;
         const stageRect = treeStage.getBoundingClientRect();
-        const scale = zoomLevel || 1;
+        const stageW = treeStage.offsetWidth;
+        const stageH = treeStage.offsetHeight;
+        connectorSvg.setAttribute("width", String(stageW));
+        connectorSvg.setAttribute("height", String(stageH));
+        connectorSvg.setAttribute("viewBox", `0 0 ${stageW} ${stageH}`);
 
-        function getLocalRect(el) {
-          const r = el.getBoundingClientRect();
-          return {
-            left: (r.left - stageRect.left) / scale,
-            right: (r.right - stageRect.left) / scale,
-            top: (r.top - stageRect.top) / scale,
-            bottom: (r.bottom - stageRect.top) / scale,
-            cx: ((r.left + r.right) / 2 - stageRect.left) / scale,
-            cy: ((r.top + r.bottom) / 2 - stageRect.top) / scale
-          };
+        const byId = new Map(members.map((m) => [m.id, m]));
+        const cardElById = new Map();
+        const heartElByCoupleKey = new Map();
+
+        treeContainer.querySelectorAll("[data-member-id]").forEach((el) => {
+          cardElById.set(el.dataset.memberId, el);
+        });
+        treeContainer.querySelectorAll("[data-heart-couple-key]").forEach((el) => {
+          heartElByCoupleKey.set(el.dataset.heartCoupleKey, el);
+        });
+
+        const toStageCoords = (rect) => ({
+          left: (rect.left - stageRect.left) / scale,
+          right: (rect.right - stageRect.left) / scale,
+          top: (rect.top - stageRect.top) / scale,
+          bottom: (rect.bottom - stageRect.top) / scale,
+          cx: (rect.left + rect.width / 2 - stageRect.left) / scale,
+          cy: (rect.top + rect.height / 2 - stageRect.top) / scale
+        });
+
+        // Group children by their parent unit (either a coupleKey or a single parent ID)
+        const parentGroups = new Map();
+        for (const child of members) {
+          if (!child.parentId || !byId.has(child.parentId)) continue;
+          if (!cardElById.has(child.id)) continue;
+
+          const p = byId.get(child.parentId);
+          const hasPartner = Boolean(p.spouseId && byId.has(p.spouseId));
+          const groupKey = hasPartner ? `couple::${[p.id, p.spouseId].sort().join("::")}` : `single::${p.id}`;
+
+          if (!parentGroups.has(groupKey)) {
+            parentGroups.set(groupKey, {
+              isCouple: hasPartner,
+              coupleKey: hasPartner ? [p.id, p.spouseId].sort().join("::") : "",
+              parentId: p.id,
+              children: []
+            });
+          }
+          parentGroups.get(groupKey).children.push(child);
         }
 
         const svgNS = "http://www.w3.org/2000/svg";
-        const baseGroup = document.createElementNS(svgNS, "g");
-        const crossGroup = document.createElementNS(svgNS, "g");
-        connectorSvg.append(baseGroup, crossGroup);
-
-        function addPath(d, isCrossBranch = false) {
-          if (isCrossBranch) {
-            const halo = document.createElementNS(svgNS, "path");
-            halo.setAttribute("d", d);
-            halo.setAttribute("fill", "none");
-            halo.setAttribute("stroke", "#f8fafc");
-            halo.setAttribute("stroke-width", "6");
-            halo.setAttribute("stroke-linecap", "round");
-            halo.setAttribute("stroke-linejoin", "round");
-            crossGroup.appendChild(halo);
-          }
-
+        const createPath = (d, stroke, strokeWidth, extraClass = "") => {
           const path = document.createElementNS(svgNS, "path");
           path.setAttribute("d", d);
           path.setAttribute("fill", "none");
-          path.setAttribute("stroke", isCrossBranch ? "#6366f1" : "#94a3b8");
-          path.setAttribute("stroke-width", isCrossBranch ? "2.4" : "2.25");
+          path.setAttribute("stroke", stroke);
+          path.setAttribute("stroke-width", String(strokeWidth));
           path.setAttribute("stroke-linecap", "round");
           path.setAttribute("stroke-linejoin", "round");
-          (isCrossBranch ? crossGroup : baseGroup).appendChild(path);
-        }
+          if (extraClass) path.setAttribute("class", extraClass);
+          return path;
+        };
 
-        function addAnchorDot(cx, cy, isCrossBranch = false) {
-          const circle = document.createElementNS(svgNS, "circle");
-          circle.setAttribute("cx", cx.toFixed(1));
-          circle.setAttribute("cy", cy.toFixed(1));
-          circle.setAttribute("r", "3.4");
-          circle.setAttribute("fill", isCrossBranch ? "#6366f1" : "#94a3b8");
-          (isCrossBranch ? crossGroup : baseGroup).appendChild(circle);
-        }
-
-        const cardById = new Map();
-        const allCardRects = [];
-        treeContainer.querySelectorAll(".member-card[data-member-id]").forEach((card) => {
-          const id = card.dataset.memberId;
-          const rect = getLocalRect(card);
-          cardById.set(id, { el: card, rect });
-          allCardRects.push(rect);
-        });
-
-        const parentUnits = [];
-        const coupleMemberIds = new Set();
-
-        treeContainer.querySelectorAll(".couple-wrapper").forEach((cw) => {
-          const p1 = cw.dataset.primaryId;
-          const p2 = cw.dataset.partnerId;
-          if (!p1 || !p2) return;
-          coupleMemberIds.add(p1);
-          coupleMemberIds.add(p2);
-
-          const heartEl = cw.querySelector(".marriage-heart");
-          const heartRect = getLocalRect(heartEl);
-          const coupleRect = getLocalRect(cw);
-          const ownerNode = cw.closest(".tree-node");
-
-          parentUnits.push({
-            parentIds: new Set([p1, p2]),
-            parentX: heartRect.cx,
-            parentStartY: heartRect.cy,
-            parentClearBottom: coupleRect.bottom,
-            ownerNode
-          });
-        });
-
-        cardById.forEach(({ el, rect }, id) => {
-          if (coupleMemberIds.has(id)) return;
-          parentUnits.push({
-            parentIds: new Set([id]),
-            parentX: rect.cx,
-            parentStartY: rect.bottom,
-            parentClearBottom: rect.bottom,
-            ownerNode: el.closest(".tree-node")
-          });
-        });
-
-        const crossLaneCounterByBand = new Map();
-
-        function findMaxObstacleBottom(minX, maxX, minChildTop) {
-          let maxBottom = -Infinity;
-          for (const r of allCardRects) {
-            const overlapsX = r.right > minX - 8 && r.left < maxX + 8;
-            const sitsAboveChildRow = r.bottom <= minChildTop - 6;
-            if (overlapsX && sitsAboveChildRow && r.bottom > maxBottom) {
-              maxBottom = r.bottom;
-            }
+        // Helper for crisp elbow path from (px, py) -> railY -> (cx, cy) with smooth corners
+        const buildElbowPath = (x1, y1, railY, x2, y2) => {
+          if (Math.abs(x1 - x2) < 1.5) {
+            return `M ${x1} ${y1} L ${x2} ${y2}`;
           }
-          return maxBottom;
-        }
+          const dir = x2 > x1 ? 1 : -1;
+          const r = Math.min(10, Math.abs(x2 - x1) / 2, Math.abs(railY - y1) / 2, Math.abs(y2 - railY) / 2);
+          if (r < 2) {
+            return `M ${x1} ${y1} L ${x1} ${railY} L ${x2} ${railY} L ${x2} ${y2}`;
+          }
+          return [
+            `M ${x1} ${y1}`,
+            `L ${x1} ${railY - r}`,
+            `Q ${x1} ${railY} ${x1 + dir * r} ${railY}`,
+            `L ${x2 - dir * r} ${railY}`,
+            `Q ${x2} ${railY} ${x2} ${railY + r}`,
+            `L ${x2} ${y2}`
+          ].join(" ");
+        };
 
-        for (const unit of parentUnits) {
-          const childMembers = members.filter((m) => unit.parentIds.has(m.parentId) && cardById.has(m.id));
-          if (childMembers.length === 0) continue;
+        let crossBranchIndex = 0;
 
-          const directRow = unit.ownerNode
-            ? Array.from(unit.ownerNode.children).find((el) => el.classList.contains("tree-children"))
-            : null;
+        for (const group of parentGroups.values()) {
+          let originEl = null;
+          if (group.isCouple && heartElByCoupleKey.has(group.coupleKey)) {
+            originEl = heartElByCoupleKey.get(group.coupleKey);
+          } else if (cardElById.has(group.parentId)) {
+            originEl = cardElById.get(group.parentId);
+          }
+          if (!originEl) continue;
+
+          const originBox = toStageCoords(originEl.getBoundingClientRect());
+          const px = originBox.cx;
+          const py = originBox.bottom;
+          const originTreeEl = originEl.closest(".tree");
 
           const directTargets = [];
           const crossTargets = [];
 
-          for (const cm of childMembers) {
-            const info = cardById.get(cm.id);
-            const target = { x: info.rect.cx, y: info.rect.top };
-            const isDirectDomChild = Boolean(directRow && directRow.contains(info.el));
-            if (isDirectDomChild) {
+          for (const child of group.children) {
+            const cEl = cardElById.get(child.id);
+            if (!cEl) continue;
+            const cBox = toStageCoords(cEl.getBoundingClientRect());
+            const target = { id: child.id, cx: cBox.cx, cy: cBox.top };
+            if (cEl.closest(".tree") === originTreeEl && target.cy > py + 10) {
               directTargets.push(target);
             } else {
               crossTargets.push(target);
             }
           }
 
-          const drawBranchSet = (targets, isCrossBranch) => {
-            if (targets.length === 0) return;
+          // A. Direct tree children (slate connectors from parent heart/card straight to bloodline child card)
+          if (directTargets.length > 0) {
+            const minChildY = Math.min(...directTargets.map((t) => t.cy));
+            const railY = Math.max(py + 26, minChildY - 28);
 
-            const minChildTop = Math.min(...targets.map((t) => t.y));
-            const allXs = [unit.parentX, ...targets.map((t) => t.x)];
-            const spanMinX = Math.min(...allXs);
-            const spanMaxX = Math.max(...allXs);
-
-            let branchY;
-            if (!isCrossBranch) {
-              const gapHeight = Math.max(24, minChildTop - unit.parentClearBottom);
-              branchY = unit.parentClearBottom + gapHeight * 0.5;
+            if (directTargets.length === 1) {
+              const t = directTargets[0];
+              connectorSvg.appendChild(createPath(buildElbowPath(px, py, railY, t.cx, t.cy), "#94a3b8", 2.2));
             } else {
-              const obstacleBottom = findMaxObstacleBottom(spanMinX, spanMaxX, minChildTop);
-              const safeTop = Math.max(unit.parentClearBottom + 8, obstacleBottom + 8);
-              const safeBottom = minChildTop - 10;
+              connectorSvg.appendChild(createPath(`M ${px} ${py} L ${px} ${railY}`, "#94a3b8", 2.2));
 
-              const bandKey = Math.round(minChildTop / 60);
-              const laneIdx = crossLaneCounterByBand.get(bandKey) || 0;
-              crossLaneCounterByBand.set(bandKey, laneIdx + 1);
-
-              if (safeTop <= safeBottom) {
-                const candidateY = safeTop + 4 + (laneIdx % 3) * 9;
-                branchY = Math.min(safeBottom, candidateY);
-              } else {
-                branchY = minChildTop - 16 - (laneIdx % 3) * 6;
+              for (const t of directTargets) {
+                const dir = t.cx > px ? 1 : -1;
+                if (Math.abs(t.cx - px) < 1.5) {
+                  connectorSvg.appendChild(createPath(`M ${px} ${railY} L ${t.cx} ${t.cy}`, "#94a3b8", 2.2));
+                } else {
+                  const r = Math.min(10, Math.abs(t.cx - px) / 2, Math.abs(t.cy - railY) / 2);
+                  const d = `M ${px} ${railY} L ${t.cx - dir * r} ${railY} Q ${t.cx} ${railY} ${t.cx} ${railY + r} L ${t.cx} ${t.cy}`;
+                  connectorSvg.appendChild(createPath(d, "#94a3b8", 2.2));
+                }
               }
             }
+          }
 
-            if (targets.length === 1) {
-              const t = targets[0];
-              const dx = t.x - unit.parentX;
-
-              if (isCrossBranch && unit.parentClearBottom > t.y - 12) {
-                const underY = unit.parentClearBottom + 14;
-                const midX = unit.parentX + dx * 0.5;
-                const entryY = t.y - 18;
-                addPath(
-                  `M ${unit.parentX.toFixed(1)} ${unit.parentStartY.toFixed(1)} ` +
-                  `L ${unit.parentX.toFixed(1)} ${underY.toFixed(1)} ` +
-                  `L ${midX.toFixed(1)} ${underY.toFixed(1)} ` +
-                  `L ${midX.toFixed(1)} ${entryY.toFixed(1)} ` +
-                  `L ${t.x.toFixed(1)} ${entryY.toFixed(1)} ` +
-                  `L ${t.x.toFixed(1)} ${t.y.toFixed(1)}`,
-                  true
-                );
-                addAnchorDot(t.x, t.y, true);
-                return;
-              }
-
-              if (Math.abs(dx) < 1.5) {
-                addPath(
-                  `M ${unit.parentX.toFixed(1)} ${unit.parentStartY.toFixed(1)} L ${t.x.toFixed(1)} ${t.y.toFixed(1)}`,
-                  isCrossBranch
-                );
-              } else {
-                const sign = dx > 0 ? 1 : -1;
-                const r = Math.max(
-                  0,
-                  Math.min(10, Math.abs(dx) / 2, Math.max(0, (t.y - branchY) / 2), Math.max(0, (branchY - unit.parentStartY) / 2))
-                );
-                addPath(
-                  `M ${unit.parentX.toFixed(1)} ${unit.parentStartY.toFixed(1)} ` +
-                  `L ${unit.parentX.toFixed(1)} ${(branchY - r).toFixed(1)} ` +
-                  `Q ${unit.parentX.toFixed(1)} ${branchY.toFixed(1)} ${(unit.parentX + sign * r).toFixed(1)} ${branchY.toFixed(1)} ` +
-                  `L ${(t.x - sign * r).toFixed(1)} ${branchY.toFixed(1)} ` +
-                  `Q ${t.x.toFixed(1)} ${branchY.toFixed(1)} ${t.x.toFixed(1)} ${(branchY + r).toFixed(1)} ` +
-                  `L ${t.x.toFixed(1)} ${t.y.toFixed(1)}`,
-                  isCrossBranch
-                );
-              }
-              addAnchorDot(t.x, t.y, isCrossBranch);
-              return;
-            }
-
-            // Multi-child branch
-            addPath(
-              `M ${unit.parentX.toFixed(1)} ${unit.parentStartY.toFixed(1)} L ${unit.parentX.toFixed(1)} ${branchY.toFixed(1)}`,
-              isCrossBranch
-            );
-
-            targets.sort((a, b) => a.x - b.x);
-            const leftmost = targets[0];
-            const rightmost = targets[targets.length - 1];
-
-            const barMinX = Math.min(unit.parentX, leftmost.x);
-            const barMaxX = Math.max(unit.parentX, rightmost.x);
-
-            const roundLeftOuter = leftmost.x === barMinX && leftmost.x < unit.parentX - 2;
-            const roundRightOuter = rightmost.x === barMaxX && rightmost.x > unit.parentX + 2;
-
-            const leftR = roundLeftOuter
-              ? Math.max(0, Math.min(10, Math.abs(unit.parentX - leftmost.x) / 2, (leftmost.y - branchY) / 2))
-              : 0;
-            const rightR = roundRightOuter
-              ? Math.max(0, Math.min(10, Math.abs(rightmost.x - unit.parentX) / 2, (rightmost.y - branchY) / 2))
-              : 0;
-
-            const busStart = barMinX + leftR;
-            const busEnd = barMaxX - rightR;
-            if (busEnd >= busStart) {
-              addPath(
-                `M ${busStart.toFixed(1)} ${branchY.toFixed(1)} L ${busEnd.toFixed(1)} ${branchY.toFixed(1)}`,
-                isCrossBranch
-              );
-            }
-
-            targets.forEach((t, idx) => {
-              if (idx === 0 && roundLeftOuter) {
-                addPath(
-                  `M ${(t.x + leftR).toFixed(1)} ${branchY.toFixed(1)} ` +
-                  `Q ${t.x.toFixed(1)} ${branchY.toFixed(1)} ${t.x.toFixed(1)} ${(branchY + leftR).toFixed(1)} ` +
-                  `L ${t.x.toFixed(1)} ${t.y.toFixed(1)}`,
-                  isCrossBranch
-                );
-              } else if (idx === targets.length - 1 && roundRightOuter) {
-                addPath(
-                  `M ${(t.x - rightR).toFixed(1)} ${branchY.toFixed(1)} ` +
-                  `Q ${t.x.toFixed(1)} ${branchY.toFixed(1)} ${t.x.toFixed(1)} ${(branchY + rightR).toFixed(1)} ` +
-                  `L ${t.x.toFixed(1)} ${t.y.toFixed(1)}`,
-                  isCrossBranch
-                );
-              } else {
-                addPath(
-                  `M ${t.x.toFixed(1)} ${branchY.toFixed(1)} L ${t.x.toFixed(1)} ${t.y.toFixed(1)}`,
-                  isCrossBranch
-                );
-              }
-              addAnchorDot(t.x, t.y, isCrossBranch);
-            });
-          };
-
-          drawBranchSet(directTargets, false);
-          drawBranchSet(crossTargets, true);
-        }
-      }
-
-      function renderTree() {
-        memberGenerations = computeGenerations(members);
-        populateParentAndSpouseOptions(memberIdInput.value);
-        updateSearchMatches();
-        memberCountBadge.textContent = `${members.length} ${members.length === 1 ? "Member" : "Members"}`;
-        treeContainer.innerHTML = "";
-
-        const validIds = new Set(members.map((m) => m.id));
-        const byId = new Map(members.map((m) => [m.id, m]));
-        const hasParent = (m) => Boolean(m.parentId && validIds.has(m.parentId));
-
-        // Top-level roots: neither partner has a parent inside the tree
-        const roots = [];
-        const visitedRootIds = new Set();
-
-        for (const m of members) {
-          if (visitedRootIds.has(m.id)) continue;
-          const partner = m.spouseId ? byId.get(m.spouseId) : null;
-
-          if (!hasParent(m) && (!partner || !hasParent(partner))) {
-            visitedRootIds.add(m.id);
-            if (partner) visitedRootIds.add(partner.id);
-            roots.push({ primary: m, partner });
+          // B. Dual-lineage / in-law connectors (indigo with subtle halo for readability)
+          for (const t of crossTargets) {
+            const stagger = (crossBranchIndex % 4) * 8;
+            crossBranchIndex++;
+            const railY = Math.max(py + 22, t.cy - 22 - stagger);
+            const d = buildElbowPath(px, py, railY, t.cx, t.cy);
+            connectorSvg.appendChild(createPath(d, "#f8fafc", 6));
+            connectorSvg.appendChild(createPath(d, "#6366f1", 2.2));
           }
         }
-
-        if (members.length === 0) {
-          connectorSvg.innerHTML = "";
-          treeContainer.innerHTML = `
-            <div class="bg-white/90 border border-slate-200 rounded-2xl p-8 text-center max-w-sm shadow-sm mt-12">
-              <p class="text-sm font-semibold text-slate-800">This family tree is empty</p>
-              <p class="text-xs text-slate-500 mt-1">Use the form on the left to add your first ancestor or married couple.</p>
-            </div>
-          `;
-          return;
-        }
-
-        // Order roots so the largest family branch renders first as the primary tree
-        roots.sort((a, b) => {
-          const sizeA = getDescendantIds(a.primary.id).size;
-          const sizeB = getDescendantIds(b.primary.id).size;
-          return sizeB - sizeA;
-        });
-
-        const renderedIds = new Set();
-        roots.forEach((rootPair, idx) => {
-          if (renderedIds.has(rootPair.primary.id)) return;
-          const treeDiv = document.createElement("div");
-          treeDiv.className = "tree";
-          treeDiv.dataset.rootGen = String(memberGenerations.get(rootPair.primary.id) ?? 0);
-          if (idx === 0) treeDiv.dataset.primaryTree = "true";
-          treeDiv.append(createNodeElement(rootPair.primary, rootPair.partner, renderedIds));
-          treeContainer.appendChild(treeDiv);
-        });
-
-        // Safety fallback so every member is guaranteed to display
-        for (const m of members) {
-          if (renderedIds.has(m.id)) continue;
-          const partner = m.spouseId && !renderedIds.has(m.spouseId) ? byId.get(m.spouseId) : null;
-          const treeDiv = document.createElement("div");
-          treeDiv.className = "tree";
-          treeDiv.dataset.rootGen = String(memberGenerations.get(m.id) ?? 0);
-          treeDiv.append(createNodeElement(m, partner, renderedIds));
-          treeContainer.appendChild(treeDiv);
-        }
-
-        requestAnimationFrame(() => alignTreeLayoutAndDraw(true));
       }
-
-      if (typeof ResizeObserver !== "undefined") {
-        const ro = new ResizeObserver(() => requestAnimationFrame(() => alignTreeLayoutAndDraw(false)));
-        ro.observe(treeContainer);
-      }
-      if (document.fonts && document.fonts.ready) {
-        document.fonts.ready.then(() => requestAnimationFrame(() => alignTreeLayoutAndDraw(false)));
-      }
-      window.addEventListener("resize", () => requestAnimationFrame(() => alignTreeLayoutAndDraw(false)));
 
       // =========================================================================
-      // 9. Member CRUD Operations
+      // 10. Member CRUD (Add, Edit, Delete, + Parent)
       // =========================================================================
       function startAddParentFor(childId) {
         if (!canEditTree()) {
-          if (!isViewingSharedSnapshot) openPinModal();
+          openPinModal();
           return;
         }
         const child = members.find((m) => m.id === childId);
         if (!child) return;
 
         resetForm();
-        childForParentIdInput.value = child.id;
+        pendingChildIdInput.value = child.id;
         addingParentName.textContent = child.name;
         addingParentBanner.classList.remove("hidden");
         formTitle.textContent = "Add Parent";
-        saveBtn.textContent = "Add Parent & Link";
+        saveBtn.textContent = "Add & Link Parent";
         cancelEditBtn.classList.remove("hidden");
-        populateParentAndSpouseOptions("");
+        colorInput.value = "#0d9488";
+        colorHex.textContent = "#0d9488";
         nameInput.focus();
 
         if (window.innerWidth < 1024) {
@@ -1988,23 +1761,22 @@
 
       function startEdit(id) {
         if (!canEditTree()) {
-          if (!isViewingSharedSnapshot) openPinModal();
+          openPinModal();
           return;
         }
         const member = members.find((m) => m.id === id);
         if (!member) return;
 
+        resetForm();
         formTitle.textContent = "Edit Family Member";
         editingBadge.classList.remove("hidden");
-        childForParentIdInput.value = "";
-        addingParentBanner.classList.add("hidden");
         memberIdInput.value = member.id;
         nameInput.value = member.name;
         populateParentAndSpouseOptions(member.id);
         spouseSelect.value = member.spouseId || "";
         marriageNoteInput.value = member.marriageNote || "";
         datesInput.value = member.dates || "";
-        parentSelect.value = getCanonicalParentOptionId(member.parentId || "");
+        parentSelect.value = member.parentId ? getCanonicalParentOptionId(member.parentId) : "";
         colorInput.value = member.color || "#4f46e5";
         colorHex.textContent = colorInput.value;
         notesInput.value = member.notes || "";
@@ -2019,43 +1791,45 @@
 
       async function deleteMember(id) {
         if (!canEditTree()) {
-          if (!isViewingSharedSnapshot) openPinModal();
+          openPinModal();
           return;
         }
         const target = members.find((m) => m.id === id);
         if (!target) return;
 
-        const confirmed = await askConfirmation(
+        const ok = await askConfirmation(
           `Remove "${target.name}"?`,
-          "Any children linked to this person will automatically stay connected to their surviving parent or grandparent branch.",
+          "Any children will remain connected to their surviving parent or grandparent branch.",
           "Remove Member"
         );
-        if (!confirmed) return;
+        if (!ok) return;
 
-        pushUndoState();
+        pushUndoSnapshot();
 
-        const survivingSpouse = target.spouseId ? members.find((m) => m.id === target.spouseId) : null;
-        // Preserve grandparent connection if the deleted member was the bloodline link and the surviving spouse has no parent
-        const fallbackParentId =
-          target.parentId && survivingSpouse && !survivingSpouse.parentId
-            ? target.parentId
-            : (survivingSpouse ? survivingSpouse.id : target.parentId || "");
+        const hasSurvivingSpouse = Boolean(target.spouseId && members.some((m) => m.id === target.spouseId));
+        const survivingSpouse = hasSurvivingSpouse ? members.find((m) => m.id === target.spouseId) : null;
 
         members = members
           .filter((m) => m.id !== id)
           .map((m) => {
-            const updated = { ...m };
-            if (updated.spouseId === id) {
-              updated.spouseId = "";
-              updated.marriageNote = "";
+            const copy = { ...m };
+            // Clear spouse pointer to deleted member
+            if (copy.spouseId === id) {
+              copy.spouseId = "";
+              copy.marriageNote = "";
+              // Preserve grandparent connection if deleted bloodline parent had a parent
+              if (!copy.parentId && target.parentId) {
+                copy.parentId = target.parentId;
+              }
             }
-            if (updated.parentId === id) {
-              updated.parentId = fallbackParentId;
+            // Reassign children to surviving spouse (or grandparent if no spouse)
+            if (copy.parentId === id) {
+              copy.parentId = survivingSpouse ? survivingSpouse.id : target.parentId || "";
             }
-            return updated;
+            return copy;
           });
 
-        if (memberIdInput.value === id || childForParentIdInput.value === id) resetForm();
+        if (memberIdInput.value === id) resetForm();
         renderTree();
         saveTreeData(`Removed ${target.name}`);
         showToast(`Removed ${target.name}`);
@@ -2065,9 +1839,9 @@
         form.reset();
         formTitle.textContent = "Add Family Member";
         editingBadge.classList.add("hidden");
-        memberIdInput.value = "";
-        childForParentIdInput.value = "";
         addingParentBanner.classList.add("hidden");
+        memberIdInput.value = "";
+        pendingChildIdInput.value = "";
         spouseSelect.value = "";
         marriageNoteInput.value = "";
         colorInput.value = "#4f46e5";
@@ -2077,148 +1851,20 @@
         populateParentAndSpouseOptions("");
       }
 
-      // =========================================================================
-      // 10. Pan, Zoom, Touch & Fit-to-Screen Controls
-      // =========================================================================
-      function applyTransform() {
-        treeStage.style.transform = `translate(${panX}px, ${panY}px) scale(${zoomLevel})`;
-        zoomLabel.textContent = `${Math.round(zoomLevel * 100)}%`;
-      }
-
-      function setZoom(nextZoom, anchorClientX = null, anchorClientY = null) {
-        const clamped = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, nextZoom));
-        if (clamped === zoomLevel) return;
-
-        const vpRect = canvasViewport.getBoundingClientRect();
-        const cx = anchorClientX !== null ? anchorClientX - vpRect.left : vpRect.width / 2;
-        const cy = anchorClientY !== null ? anchorClientY - vpRect.top : vpRect.height / 2;
-
-        const worldX = (cx - panX) / zoomLevel;
-        const worldY = (cy - panY) / zoomLevel;
-
-        zoomLevel = clamped;
-        panX = cx - worldX * zoomLevel;
-        panY = cy - worldY * zoomLevel;
-        applyTransform();
-      }
-
-      function fitTreeToViewport() {
-        const vpW = canvasViewport.clientWidth;
-        const vpH = canvasViewport.clientHeight;
-        const stageW = treeStage.offsetWidth;
-        const stageH = treeStage.offsetHeight;
-        if (!vpW || !vpH || !stageW || !stageH) return;
-
-        const pad = 24;
-        const scaleX = (vpW - pad * 2) / stageW;
-        const scaleY = (vpH - pad * 2) / stageH;
-        zoomLevel = Math.max(MIN_ZOOM, Math.min(1, scaleX, scaleY));
-        panX = Math.round((vpW - stageW * zoomLevel) / 2);
-        panY = Math.round(Math.max(16, (vpH - stageH * zoomLevel) / 2));
-        applyTransform();
-      }
-
-      // Pointer drag panning + two-finger touch pinch zoom
-      const activePointers = new Map();
-      let lastPinchDist = null;
-      let dragStartPanX = 0;
-      let dragStartPanY = 0;
-      let dragStartClientX = 0;
-      let dragStartClientY = 0;
-      let isDraggingCanvas = false;
-
-      canvasViewport.addEventListener("pointerdown", (e) => {
-        if (e.target.closest("button, a, input, select, textarea")) return;
-        canvasViewport.setPointerCapture(e.pointerId);
-        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-
-        if (activePointers.size === 1) {
-          isDraggingCanvas = true;
-          dragStartClientX = e.clientX;
-          dragStartClientY = e.clientY;
-          dragStartPanX = panX;
-          dragStartPanY = panY;
-        } else if (activePointers.size === 2) {
-          isDraggingCanvas = false;
-          const pts = Array.from(activePointers.values());
-          lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-        }
-      });
-
-      canvasViewport.addEventListener("pointermove", (e) => {
-        if (!activePointers.has(e.pointerId)) return;
-        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-
-        if (activePointers.size === 1 && isDraggingCanvas) {
-          panX = dragStartPanX + (e.clientX - dragStartClientX);
-          panY = dragStartPanY + (e.clientY - dragStartClientY);
-          applyTransform();
-        } else if (activePointers.size === 2) {
-          const pts = Array.from(activePointers.values());
-          const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-          if (lastPinchDist && dist > 0) {
-            const midX = (pts[0].x + pts[1].x) / 2;
-            const midY = (pts[0].y + pts[1].y) / 2;
-            setZoom(zoomLevel * (dist / lastPinchDist), midX, midY);
-          }
-          lastPinchDist = dist;
-        }
-      });
-
-      function endPointer(e) {
-        activePointers.delete(e.pointerId);
-        if (activePointers.size < 2) lastPinchDist = null;
-        if (activePointers.size === 0) isDraggingCanvas = false;
-      }
-
-      canvasViewport.addEventListener("pointerup", endPointer);
-      canvasViewport.addEventListener("pointercancel", endPointer);
-
-      // Mouse-wheel / trackpad zoom
-      canvasViewport.addEventListener("wheel", (e) => {
-        e.preventDefault();
-        const factor = e.deltaY < 0 ? 1.1 : 0.91;
-        setZoom(zoomLevel * factor, e.clientX, e.clientY);
-      }, { passive: false });
-
-      zoomInBtn.addEventListener("click", () => setZoom(zoomLevel + 0.15));
-      zoomOutBtn.addEventListener("click", () => setZoom(zoomLevel - 0.15));
-      fitBtn.addEventListener("click", fitTreeToViewport);
-
-      // =========================================================================
-      // 11. Event Listeners
-      // =========================================================================
-      clearAddingParentBtn.addEventListener("click", resetForm);
-      cancelEditBtn.addEventListener("click", resetForm);
-      undoBtn.addEventListener("click", performUndo);
-
-      colorInput.addEventListener("input", () => {
-        colorHex.textContent = colorInput.value;
-      });
-
-      document.querySelectorAll(".color-swatch").forEach((swatch) => {
-        swatch.addEventListener("click", () => {
-          const hex = swatch.dataset.color;
-          colorInput.value = hex;
-          colorHex.textContent = hex;
-        });
-      });
-
-      // Form Submit (Add / Edit / Add Parent for Existing Member)
       form.addEventListener("submit", (e) => {
         e.preventDefault();
         if (!canEditTree()) {
-          if (!isViewingSharedSnapshot) openPinModal();
+          openPinModal();
           return;
         }
 
         const name = nameInput.value.trim();
         if (!name) return;
 
-        pushUndoState();
+        pushUndoSnapshot();
 
         const existingId = memberIdInput.value;
-        const targetChildId = childForParentIdInput.value;
+        const pendingChildId = pendingChildIdInput.value;
         const newId = existingId || `fam_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
         const chosenSpouseId = spouseSelect.value;
         const marriageNote = marriageNoteInput.value.trim();
@@ -2234,6 +1880,7 @@
           notes: notesInput.value.trim()
         };
 
+        // Update existing records and keep bidirectional spouse links clean
         members = members.map((m) => {
           if (m.id === newId) return record;
           if (m.spouseId === newId && m.id !== chosenSpouseId) {
@@ -2245,6 +1892,10 @@
           if (chosenSpouseId && m.id === chosenSpouseId) {
             return { ...m, spouseId: newId, marriageNote };
           }
+          // Link pending child when using "+ Parent"
+          if (pendingChildId && m.id === pendingChildId) {
+            return { ...m, parentId: newId };
+          }
           return m;
         });
 
@@ -2252,200 +1903,331 @@
           members.push(record);
         }
 
-        let linkedChildName = "";
-        if (!existingId && targetChildId) {
-          members = members.map((m) => {
-            if (m.id === targetChildId) {
-              linkedChildName = m.name;
-              return { ...m, parentId: newId };
-            }
-            return m;
-          });
-        }
-
         resetForm();
         renderTree();
-        const statusMsg = linkedChildName
-          ? `Added ${record.name} as parent of ${linkedChildName}`
-          : existingId
-            ? `Updated ${record.name}`
-            : `Added ${record.name}`;
-        saveTreeData(statusMsg);
-        showToast(statusMsg);
+        saveTreeData(existingId ? `Updated ${record.name}` : `Added ${record.name}`);
+        showToast(existingId ? `Updated ${record.name}` : `Added ${record.name}`);
       });
 
-      // Search & Next Match Navigation
+      // =========================================================================
+      // 11. Search & Pan / Zoom / Fit Navigation
+      // =========================================================================
+      function applyTransform() {
+        treeStage.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+        zoomResetBtn.textContent = `${Math.round(zoom * 100)}%`;
+      }
+
+      function fitTreeToViewport() {
+        const vpRect = canvasViewport.getBoundingClientRect();
+        const stageW = treeStage.offsetWidth;
+        const stageH = treeStage.offsetHeight;
+        if (!stageW || !stageH || !vpRect.width || !vpRect.height) return;
+
+        const padX = 24;
+        const padTop = 58;
+        const padBottom = 24;
+        const availW = Math.max(120, vpRect.width - padX * 2);
+        const availH = Math.max(120, vpRect.height - padTop - padBottom);
+
+        const fitScale = Math.min(1, Math.max(MIN_ZOOM, Math.min(availW / stageW, availH / stageH)));
+        zoom = fitScale;
+        panX = Math.round((vpRect.width - stageW * zoom) / 2);
+        const extraY = Math.max(0, (availH - stageH * zoom) / 2);
+        panY = Math.round(padTop + Math.min(48, extraY));
+        applyTransform();
+      }
+
+      function zoomAroundPoint(newZoom, clientX, clientY) {
+        const clamped = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, newZoom));
+        if (Math.abs(clamped - zoom) < 0.001) return;
+        const vpRect = canvasViewport.getBoundingClientRect();
+        const mouseX = clientX - vpRect.left;
+        const mouseY = clientY - vpRect.top;
+        const stageX = (mouseX - panX) / zoom;
+        const stageY = (mouseY - panY) / zoom;
+
+        zoom = clamped;
+        panX = mouseX - stageX * zoom;
+        panY = mouseY - stageY * zoom;
+        applyTransform();
+      }
+
+      function centerOnMember(memberId) {
+        const card = treeContainer.querySelector(`[data-member-id="${memberId}"]`);
+        if (!card) return;
+        const vpRect = canvasViewport.getBoundingClientRect();
+        const cardRect = card.getBoundingClientRect();
+        const cardCenterX = cardRect.left + cardRect.width / 2;
+        const cardCenterY = cardRect.top + cardRect.height / 2;
+        const vpCenterX = vpRect.left + vpRect.width / 2;
+        const vpCenterY = vpRect.top + vpRect.height / 2;
+
+        panX += vpCenterX - cardCenterX;
+        panY += vpCenterY - cardCenterY;
+        applyTransform();
+      }
+
+      function updateSearchMatches() {
+        if (!searchQuery) {
+          searchMatchIds = [];
+          searchMatchIndex = 0;
+          searchCount.classList.add("hidden");
+          searchNextBtn.classList.add("hidden");
+          searchClearBtn.classList.add("hidden");
+          return;
+        }
+        searchMatchIds = members.filter(matchesSearch).map((m) => m.id);
+        if (searchMatchIndex >= searchMatchIds.length) searchMatchIndex = 0;
+
+        searchClearBtn.classList.remove("hidden");
+        searchCount.classList.remove("hidden");
+        if (searchMatchIds.length === 0) {
+          searchCount.textContent = "0 matches";
+          searchNextBtn.classList.add("hidden");
+        } else {
+          searchCount.textContent = `${searchMatchIndex + 1} / ${searchMatchIds.length}`;
+          searchNextBtn.classList.toggle("hidden", searchMatchIds.length <= 1);
+        }
+      }
+
+      // Pointer drag panning (works smoothly on both desktop mouse and mobile touchscreens)
+      let isDragging = false;
+      let dragStartX = 0;
+      let dragStartY = 0;
+      let dragOriginPanX = 0;
+      let dragOriginPanY = 0;
+
+      canvasViewport.addEventListener("pointerdown", (e) => {
+        if (e.target.closest("button, input, select, textarea, a")) return;
+        isDragging = true;
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
+        dragOriginPanX = panX;
+        dragOriginPanY = panY;
+        try {
+          canvasViewport.setPointerCapture(e.pointerId);
+        } catch (err) {
+          // Ignore pointer capture errors
+        }
+      });
+
+      canvasViewport.addEventListener("pointermove", (e) => {
+        if (!isDragging) return;
+        panX = dragOriginPanX + (e.clientX - dragStartX);
+        panY = dragOriginPanY + (e.clientY - dragStartY);
+        applyTransform();
+      });
+
+      const stopDrag = () => {
+        isDragging = false;
+      };
+      canvasViewport.addEventListener("pointerup", stopDrag);
+      canvasViewport.addEventListener("pointercancel", stopDrag);
+
+      // Mouse-wheel / trackpad zoom
+      canvasViewport.addEventListener(
+        "wheel",
+        (e) => {
+          e.preventDefault();
+          const factor = e.deltaY < 0 ? 1.1 : 0.9;
+          zoomAroundPoint(zoom * factor, e.clientX, e.clientY);
+        },
+        { passive: false }
+      );
+
+      // Zoom toolbar buttons
+      zoomInBtn.addEventListener("click", () => {
+        const r = canvasViewport.getBoundingClientRect();
+        zoomAroundPoint(zoom + 0.15, r.left + r.width / 2, r.top + r.height / 2);
+      });
+      zoomOutBtn.addEventListener("click", () => {
+        const r = canvasViewport.getBoundingClientRect();
+        zoomAroundPoint(zoom - 0.15, r.left + r.width / 2, r.top + r.height / 2);
+      });
+      zoomResetBtn.addEventListener("click", () => {
+        const r = canvasViewport.getBoundingClientRect();
+        zoomAroundPoint(1, r.left + r.width / 2, r.top + r.height / 2);
+      });
+      fitBtn.addEventListener("click", fitTreeToViewport);
+
+      // Search listeners
       searchInput.addEventListener("input", () => {
         searchQuery = searchInput.value.trim();
-        activeSearchIndex = 0;
+        searchMatchIndex = 0;
         renderTree();
         if (searchMatchIds.length > 0) {
-          requestAnimationFrame(() => focusCardOnCanvas(searchMatchIds[0]));
+          requestAnimationFrame(() => centerOnMember(searchMatchIds[0]));
         }
       });
 
-      nextMatchBtn.addEventListener("click", () => {
-        if (searchMatchIds.length === 0) return;
-        activeSearchIndex = (activeSearchIndex + 1) % searchMatchIds.length;
+      searchNextBtn.addEventListener("click", () => {
+        if (searchMatchIds.length <= 1) return;
+        searchMatchIndex = (searchMatchIndex + 1) % searchMatchIds.length;
         renderTree();
-        requestAnimationFrame(() => focusCardOnCanvas(searchMatchIds[activeSearchIndex]));
+        requestAnimationFrame(() => centerOnMember(searchMatchIds[searchMatchIndex]));
       });
 
-      // Copy Tree Code
+      searchClearBtn.addEventListener("click", () => {
+        searchInput.value = "";
+        searchQuery = "";
+        renderTree();
+      });
+
+      // =========================================================================
+      // 12. Toolbar, Form & Modal Event Listeners
+      // =========================================================================
+      colorInput.addEventListener("input", () => {
+        colorHex.textContent = colorInput.value;
+      });
+
+      document.getElementById("colorSwatches").addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-color]");
+        if (!btn || !canEditTree()) return;
+        colorInput.value = btn.dataset.color;
+        colorHex.textContent = btn.dataset.color;
+      });
+
+      cancelEditBtn.addEventListener("click", resetForm);
+      clearAddingParentBtn.addEventListener("click", resetForm);
+      undoBtn.addEventListener("click", performUndo);
+
+      // Copy active tree code
       copyCodeBtn.addEventListener("click", () => {
-        copyTextToClipboard(activeTreeCode);
-        showToast(`Copied Tree Code: ${activeTreeCode}`);
+        const ok = copyTextToClipboard(activeTreeCode);
+        showToast(ok ? `Copied code: ${activeTreeCode}` : "Could not copy code", !ok);
       });
 
-      // Copy One-Click Shareable Snapshot Link
+      // Shareable Snapshot Link
       shareLinkBtn.addEventListener("click", () => {
         try {
-          const snapshot = {
-            title: treeTitle,
-            code: activeTreeCode,
-            members
-          };
-          const encoded = encodeSnapshot(snapshot);
+          const encoded = encodeSnapshotPayload({ title: treeTitle, members });
           const baseUrl = window.location.href.split("#")[0];
-          const shareUrl = `${baseUrl}#data=${encoded}`;
-          copyTextToClipboard(shareUrl);
-          showToast("Copied direct Share Link! Send it to relatives to view this tree.");
+          const shareUrl = `${baseUrl}#tree=${encoded}`;
+          const ok = copyTextToClipboard(shareUrl);
+          showToast(ok ? "Copied shareable tree link!" : "Could not copy share link", !ok);
         } catch (err) {
-          showToast("Could not build share link", true);
+          showToast("Could not generate share link", true);
         }
       });
 
-      // Shared Snapshot Banner Actions
       saveSnapshotCopyBtn.addEventListener("click", () => {
-        const copyCode = `TREE-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
-        const snapshotMembers = cloneMembers(members);
+        const newCode = `TREE-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+        const snapshotMembers = JSON.parse(JSON.stringify(members));
         const snapshotTitle = treeTitle;
-        if (window.history && window.history.replaceState) {
-          window.history.replaceState(null, "", window.location.href.split("#")[0]);
-        }
+        window.history.replaceState(null, "", window.location.pathname + window.location.search);
         isViewingSharedSnapshot = false;
         sharedSnapshotBanner.classList.add("hidden");
-        activeTreeCode = copyCode;
+        activeTreeCode = newCode;
         treeTitle = snapshotTitle;
+        members = normalizeMembers(snapshotMembers);
         treePin = "";
-        isViewOnlyMode = false;
-        members = snapshotMembers;
-        treeCodeDisplay.textContent = activeTreeCode;
-        treeTitleHeading.textContent = treeTitle;
+        isPinUnlocked = true;
+        isViewOnly = false;
         saveTreeData("Saved editable copy");
         updateAccessUI();
-        renderTree();
-        showToast(`Saved editable copy under ${activeTreeCode}`);
+        renderTree({ autoFit: true });
+        showToast(`Saved editable copy as ${newCode}`);
       });
 
       exitSnapshotBtn.addEventListener("click", () => {
-        if (window.history && window.history.replaceState) {
-          window.history.replaceState(null, "", window.location.href.split("#")[0]);
+        window.history.replaceState(null, "", window.location.pathname + window.location.search);
+        let fallbackCode = "MY-TREE";
+        try {
+          fallbackCode = localStorage.getItem(LAST_CODE_KEY) || "MY-TREE";
+        } catch (err) {
+          fallbackCode = "MY-TREE";
         }
-        const savedCode = localStorage.getItem(ACTIVE_CODE_KEY) || "TREE-VANCE";
-        loadTreeByCode(savedCode, true);
+        loadTreeByCode(fallbackCode);
       });
 
-      // Switch Tree Modal
+      // Switch Tree modal
       switchTreeBtn.addEventListener("click", () => {
-        switchCodeInput.value = activeTreeCode;
-        switchTitleInput.value = treeTitle;
-        openModal(switchTreeModal);
-        setTimeout(() => switchCodeInput.select(), 50);
+        treeCodeInput.value = activeTreeCode;
+        treeTitleInput.value = treeTitle;
+        switchTreeModal.classList.remove("hidden");
+        setTimeout(() => treeCodeInput.focus(), 30);
       });
 
       generateCodeBtn.addEventListener("click", () => {
-        switchCodeInput.value = `TREE-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
-        switchTitleInput.value = "";
+        const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
+        treeCodeInput.value = `TREE-${rand}`;
+        treeTitleInput.value = "";
       });
 
       switchTreeForm.addEventListener("submit", (e) => {
         e.preventDefault();
-        const code = switchCodeInput.value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+        const code = treeCodeInput.value.trim().toUpperCase();
         if (!code) return;
-        const customTitle = switchTitleInput.value.trim();
-        if (window.location.hash.startsWith("#data=") && window.history && window.history.replaceState) {
-          window.history.replaceState(null, "", window.location.href.split("#")[0]);
-        }
-        loadTreeByCode(code, false);
+        const customTitle = treeTitleInput.value.trim();
+        switchTreeModal.classList.add("hidden");
+        window.history.replaceState(null, "", window.location.pathname + window.location.search);
+        loadTreeByCode(code);
         if (customTitle) {
           treeTitle = customTitle;
-          treeTitleHeading.textContent = treeTitle;
+          headerTreeTitle.textContent = treeTitle;
           saveTreeData("Renamed tree");
         }
-        closeModal(switchTreeModal);
-        showToast(`Switched to ${activeTreeCode}`);
+        showToast(`Loaded tree ${activeTreeCode}`);
       });
 
-      // PIN & View/Edit Mode Controls
+      // PIN & Edit/View-Only Mode toggles
       pinStatusBtn.addEventListener("click", openPinModal);
 
       modeToggleBtn.addEventListener("click", () => {
         if (isViewingSharedSnapshot) {
-          showToast("Click 'Save Editable Copy' in the top banner to edit this tree", true);
+          showToast("Save an editable copy to edit this tree");
           return;
         }
-        if (isViewOnlyMode) {
-          if (treePin && !pinUnlockedThisSession) {
-            openPinModal();
-            return;
-          }
-          isViewOnlyMode = false;
-          updateAccessUI();
-          renderTree();
-          showToast("Switched to Edit Mode");
-        } else {
-          isViewOnlyMode = true;
-          resetForm();
-          updateAccessUI();
-          renderTree();
-          showToast("Switched to View-Only Mode");
+        if (treePin && !isPinUnlocked) {
+          openPinModal();
+          return;
         }
+        isViewOnly = !isViewOnly;
+        updateAccessUI();
+        renderTree();
+        showToast(isViewOnly ? "Switched to View-Only Mode" : "Switched to Edit Mode");
       });
 
       pinForm.addEventListener("submit", (e) => {
         e.preventDefault();
-        const val = pinInput.value.trim();
-        pinErrorMsg.classList.add("hidden");
+        const entered = pinInput.value.trim();
+        pinErrorText.classList.add("hidden");
 
-        if (treePin && !pinUnlockedThisSession) {
-          if (val === treePin) {
-            pinUnlockedThisSession = true;
-            isViewOnlyMode = false;
-            closeModal(pinModal);
+        if (treePin && !isPinUnlocked) {
+          if (entered === treePin) {
+            isPinUnlocked = true;
+            isViewOnly = false;
+            pinModal.classList.add("hidden");
             updateAccessUI();
             renderTree();
-            showToast("PIN accepted — Edit Mode unlocked");
+            showToast("Tree unlocked for editing");
           } else {
-            pinErrorMsg.textContent = "Incorrect PIN. Please try again.";
-            pinErrorMsg.classList.remove("hidden");
+            pinErrorText.textContent = "Incorrect PIN. Please try again.";
+            pinErrorText.classList.remove("hidden");
           }
           return;
         }
 
-        if (val.length < 4 || val.length > 8) {
-          pinErrorMsg.textContent = "PIN must be between 4 and 8 characters.";
-          pinErrorMsg.classList.remove("hidden");
+        if (entered.length < 4 || entered.length > 8) {
+          pinErrorText.textContent = "PIN must be between 4 and 8 characters.";
+          pinErrorText.classList.remove("hidden");
           return;
         }
 
-        treePin = val;
-        pinUnlockedThisSession = true;
-        isViewOnlyMode = false;
+        treePin = entered;
+        isPinUnlocked = true;
+        pinModal.classList.add("hidden");
         saveTreeData("Updated Edit PIN");
-        closeModal(pinModal);
         updateAccessUI();
-        renderTree();
         showToast("Edit PIN saved");
       });
 
       removePinBtn.addEventListener("click", () => {
         treePin = "";
-        pinUnlockedThisSession = false;
+        isPinUnlocked = true;
+        pinModal.classList.add("hidden");
         saveTreeData("Removed Edit PIN");
-        closeModal(pinModal);
         updateAccessUI();
-        renderTree();
         showToast("Edit PIN removed");
       });
 
@@ -2455,35 +2237,34 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `${activeTreeCode.toLowerCase()}-family-tree.json`;
+        a.download = `${activeTreeCode.toLowerCase()}.json`;
         a.click();
         URL.revokeObjectURL(url);
-        showToast("Exported JSON backup");
+        showToast("Exported family tree JSON");
       });
 
       // Import JSON
       importInput.addEventListener("change", async (e) => {
-        const file = e.target.files && e.target.files[0];
+        const file = e.target.files?.[0];
         if (!file) return;
         if (!canEditTree()) {
           importInput.value = "";
-          if (!isViewingSharedSnapshot) openPinModal();
+          openPinModal();
           return;
         }
         try {
           const text = await file.text();
           const parsed = JSON.parse(text);
-          const list = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.members) ? parsed.members : null);
-          if (!list || !list.every((item) => item && typeof item.name === "string")) {
+          const arr = Array.isArray(parsed) ? parsed : Array.isArray(parsed.members) ? parsed.members : null;
+          if (!arr || !arr.every((item) => item && typeof item.name === "string")) {
             showToast("Invalid family tree JSON format", true);
             return;
           }
-          pushUndoState();
-          members = normalizeMembers(list);
+          pushUndoSnapshot();
+          members = normalizeMembers(arr);
           resetForm();
-          renderTree();
+          renderTree({ autoFit: true });
           saveTreeData(`Imported ${members.length} members`);
-          requestAnimationFrame(() => fitTreeToViewport());
           showToast(`Imported ${members.length} family members`);
         } catch (err) {
           showToast("Could not read that JSON file", true);
@@ -2492,32 +2273,75 @@
         }
       });
 
-      // Reset Sample
+      // Clear Entire Tree (stays blank, no sample tree reloaded)
       resetBtn.addEventListener("click", async () => {
         if (!canEditTree()) {
-          if (!isViewingSharedSnapshot) openPinModal();
+          openPinModal();
+          return;
+        }
+        if (members.length === 0) {
+          showToast("Tree is already empty");
           return;
         }
         const ok = await askConfirmation(
-          "Reset to Sample Family Tree?",
-          "This replaces the current members in this Tree Code with the preloaded multi-generation sample tree.",
-          "Reset Tree"
+          "Clear Entire Family Tree?",
+          "This removes all members from the current Tree Code so you can start completely blank. You can press Undo if you change your mind.",
+          "Clear Tree"
         );
         if (!ok) return;
-        pushUndoState();
-        members = normalizeMembers(cloneMembers(SAMPLE_MEMBERS));
+        pushUndoSnapshot();
+        members = [];
         resetForm();
-        renderTree();
-        saveTreeData("Restored sample tree");
-        requestAnimationFrame(() => fitTreeToViewport());
-        showToast("Restored sample family tree");
+        renderTree({ autoFit: true });
+        saveTreeData("Cleared tree");
+        showToast("Cleared family tree");
+      });
+
+      // Modal close buttons, backdrop clicks & keyboard shortcuts
+      document.querySelectorAll("[data-close-modal]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.getElementById(btn.dataset.closeModal).classList.add("hidden");
+        });
+      });
+
+      [switchTreeModal, pinModal].forEach((modal) => {
+        modal.addEventListener("click", (e) => {
+          if (e.target === modal) modal.classList.add("hidden");
+        });
+      });
+
+      confirmCancelBtn.addEventListener("click", () => closeConfirm(false));
+      confirmOkBtn.addEventListener("click", () => closeConfirm(true));
+      confirmModal.addEventListener("click", (e) => {
+        if (e.target === confirmModal) closeConfirm(false);
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          switchTreeModal.classList.add("hidden");
+          pinModal.classList.add("hidden");
+          if (!confirmModal.classList.contains("hidden")) closeConfirm(false);
+        } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && !e.shiftKey) {
+          const activeTag = document.activeElement?.tagName;
+          if (activeTag !== "INPUT" && activeTag !== "TEXTAREA") {
+            e.preventDefault();
+            performUndo();
+          }
+        }
+      });
+
+      // Redraw SVG connectors smoothly when window resizes
+      let resizeTimer = null;
+      window.addEventListener("resize", () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => alignTreesAndDrawConnectors(), 80);
       });
 
       // =========================================================================
-      // 12. Initial Boot
+      // 13. Initial Boot
       // =========================================================================
       if (!loadSharedSnapshotFromHash()) {
-        loadTreeByCode(activeTreeCode, true);
+        loadTreeByCode(activeTreeCode);
       }
     })();
   </script>
